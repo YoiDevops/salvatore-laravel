@@ -30,4 +30,23 @@ class ColombiaLocationsTest extends TestCase
             ->set('estudiante_municipio', '144')
             ->assertSet('estudiante_lugar_nacimiento', 'Barranquilla, Atlántico');
     }
+
+    public function test_department_loading_retries_after_a_temporary_api_error(): void
+    {
+        Cache::forget('colombia.departments');
+
+        Http::fake([
+            'https://api-colombia.com/api/v1/Department' => Http::sequence()
+                ->push(['message' => 'Temporary failure'], 503)
+                ->push([
+                    ['id' => 4, 'name' => 'Atlántico'],
+                ]),
+        ]);
+
+        Livewire::test('formulario')
+            ->assertSee('Atlántico')
+            ->assertDontSee('No se pudieron cargar los departamentos y municipios.');
+
+        Http::assertSentCount(2);
+    }
 }

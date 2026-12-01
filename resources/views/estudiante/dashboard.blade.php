@@ -226,12 +226,17 @@
                 <div class="student-subject-grid mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
                     @forelse ($asignaturas as $indice => $asignatura)
                         @php($color = $coloresMaterias[$indice % count($coloresMaterias)])
-                        <article class="student-subject student-panel-small border-2 p-5" style="background: {{ $color['fondo'] }}; border-color: #e8d6a8; border-top-color: #d8b85c">
-                            <div class="flex items-start justify-between gap-3"><span class="flex size-12 items-center justify-center rounded-xl bg-white/75 text-2xl">{{ $color['icono'] }}</span><span class="rounded-lg bg-white/75 px-2 py-1 text-[11px] font-black" style="color: {{ $color['texto'] }}">MATERIA</span></div>
-                            <h3 class="mt-5 text-xl font-black" style="color: {{ $color['texto'] }}">{{ $asignatura->nombre_asignatura }}</h3>
-                            @if ($asignatura->area?->nombre_area)<p class="mt-2 text-sm font-bold opacity-80" style="color: {{ $color['texto'] }}">&Aacute;rea: {{ $asignatura->area->nombre_area }}</p>@endif
-                            <p class="mt-4 text-xs font-black opacity-70" style="color: {{ $color['texto'] }}">{{ $asignatura->intensidad_horaria }} horas</p>
-                        </article>
+                        <a href="{{ route('estudiante.asignaturas.show', $asignatura->id_asignatura) }}" wire:navigate class="block rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#a98ce3]/50" aria-label="Ver notas de {{ $asignatura->nombre_asignatura }}">
+                            <article class="student-subject student-panel-small border-2 p-5" style="background: {{ $color['fondo'] }}; border-color: #e8d6a8; border-top-color: #d8b85c">
+                                <div class="flex items-start justify-between gap-3"><span class="flex size-12 items-center justify-center rounded-xl bg-white/75 text-2xl">{{ $color['icono'] }}</span><span class="rounded-lg bg-white/75 px-2 py-1 text-[11px] font-black" style="color: {{ $color['texto'] }}">MATERIA</span></div>
+                                <h3 class="mt-5 text-xl font-black" style="color: {{ $color['texto'] }}">{{ $asignatura->nombre_asignatura }}</h3>
+                                @if ($asignatura->area?->nombre_area)<p class="mt-2 text-sm font-bold opacity-80" style="color: {{ $color['texto'] }}">&Aacute;rea: {{ $asignatura->area->nombre_area }}</p>@endif
+                                <p class="mt-4 flex items-center justify-between gap-3 text-xs font-black opacity-70" style="color: {{ $color['texto'] }}">
+                                    <span>{{ $asignatura->intensidad_horaria }} horas</span>
+                                    <span>Ver mis notas <span aria-hidden="true">&rarr;</span></span>
+                                </p>
+                            </article>
+                        </a>
                     @empty
                         <p class="rounded-xl bg-[#f3edff] p-5 font-semibold text-[#69518f] sm:col-span-2 lg:col-span-3">A&uacute;n no hay materias registradas.</p>
                     @endforelse
@@ -265,13 +270,6 @@
                     </article>
                 </section>
             @endif
-
-            <section class="student-panel bg-[#fff2bd] p-6 sm:p-8">
-                <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2><p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Todav&iacute;a no hay notas registradas para mostrar. Cuando existan, aparecer&aacute;n aqu&iacute;.</p></div>
-                    <div class="student-panel-small flex items-center gap-1 bg-[#fff9df] px-5 py-4 text-4xl text-[#d5a928]" aria-label="Sin notas registradas"><span class="opacity-40">★</span><span class="opacity-40">★</span><span class="opacity-40">★</span></div>
-                </div>
-            </section>
 
             <p class="pb-3 text-center text-sm font-black text-[#69518f]">✦ Aprender es descubrir algo nuevo cada d&iacute;a ✦</p>
         </div>

@@ -37,7 +37,8 @@ class ColombiaLocations
      */
     private function fetchLocations(string $url): array
     {
-        $response = Http::acceptJson()
+        $response = Http::retry(2, 250)
+            ->acceptJson()
             ->connectTimeout(3)
             ->timeout(8)
             ->get($url);

@@ -1,3 +1,6 @@
+import './accessibility.js';
+import '../css/accessibility.css';
+
 (() => {
 	const profileHeaderSelector = '[data-profile-scroll-header]';
 	let profileHeaderHideTimer;
@@ -133,7 +136,6 @@
 		if (
 			select.dataset.customSelect ||
 			select.hidden ||
-			select.disabled ||
 			select.offsetParent === null
 		) {
 			return;
@@ -155,6 +157,7 @@
 		const trigger = document.createElement('button');
 		trigger.type = 'button';
 		trigger.className = 'custom-select__trigger';
+		trigger.disabled = select.disabled;
 		trigger.setAttribute('aria-haspopup', 'listbox');
 		trigger.setAttribute('aria-expanded', 'false');
 
@@ -172,23 +175,28 @@
 		menu.setAttribute('role', 'listbox');
 		menu.tabIndex = -1;
 
-		Array.from(select.options).forEach((selectOption, index) => {
-			const option = document.createElement('button');
-			option.type = 'button';
-			option.className = 'custom-select__option';
-			option.textContent = selectOption.text;
-			option.setAttribute('role', 'option');
-			option.setAttribute('aria-selected', 'false');
-			option.addEventListener('click', () => {
-				select.selectedIndex = index;
-				select.dispatchEvent(new Event('input', { bubbles: true }));
-				select.dispatchEvent(new Event('change', { bubbles: true }));
-				updateSelect(select, container);
-				closeSelect(container);
-				trigger.focus();
+		const renderOptions = () => {
+			menu.replaceChildren();
+			Array.from(select.options).forEach((selectOption, index) => {
+				const option = document.createElement('button');
+				option.type = 'button';
+				option.className = 'custom-select__option';
+				option.textContent = selectOption.text;
+				option.setAttribute('role', 'option');
+				option.setAttribute('aria-selected', 'false');
+				option.addEventListener('click', () => {
+					select.selectedIndex = index;
+					select.dispatchEvent(new Event('input', { bubbles: true }));
+					select.dispatchEvent(new Event('change', { bubbles: true }));
+					updateSelect(select, container);
+					closeSelect(container);
+					trigger.focus();
+				});
+				menu.appendChild(option);
 			});
-			menu.appendChild(option);
-		});
+		};
+
+		renderOptions();
 
 		container.append(trigger, menu);
 		select.classList.add('custom-select__native');
@@ -211,6 +219,16 @@
 
 		select.addEventListener('change', () => updateSelect(select, container));
 		updateSelect(select, container);
+		new MutationObserver(() => {
+			trigger.disabled = select.disabled;
+			renderOptions();
+			updateSelect(select, container);
+		}).observe(select, {
+			attributes: true,
+			attributeFilter: ['disabled', 'selected'],
+			childList: true,
+			subtree: true,
+		});
 	};
 
 	const enhanceVisibleSelects = () => {

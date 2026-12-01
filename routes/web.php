@@ -54,6 +54,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:Estudiante')
         ->name('estudiante.dashboard');
 
+    Route::get('estudiante/asignaturas/{asignatura}', [EstudiantePanelController::class, 'asignaturaShow'])
+        ->middleware('role:Estudiante')
+        ->name('estudiante.asignaturas.show');
+
     Route::middleware('role:Administrador,Administrativo')->prefix('administrador')->group(function () {
         Route::resource('acudientes', AcudienteController::class);
         Route::resource('areas', AreaController::class);

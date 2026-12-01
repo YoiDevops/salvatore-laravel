@@ -23,6 +23,7 @@
 
         <div class="flex min-h-screen w-full">
 
+            @if (! request()->routeIs('profile.edit'))
             <flux:sidebar sticky :collapsible="true" persist="false" class="institution-sidebar sticky min-h-screen shrink-0 border-e border-[#d8dee8] bg-white text-[#27313a] dark:border-[#3c4043] dark:bg-[#1e1f20] dark:text-white">
 
             <flux:sidebar.header class="institution-sidebar-header">
@@ -389,12 +390,15 @@
 
 
             </flux:sidebar>
+            @endif
 
             <div class="institution-app-content flex min-h-screen min-w-0 flex-1 flex-col">
 
         <div data-profile-scroll-header class="hidden border-b border-[#d8dee8] bg-[#f3f4f5] px-4 py-3 shadow-sm lg:flex dark:border-[#3c4043] dark:bg-[#1e1f20]">
 
+            @if (! request()->routeIs('profile.edit'))
             <flux:sidebar.toggle class="institution-sidebar-expand-toggle" icon="bars-2" aria-label="Abrir barra lateral" />
+            @endif
 
             <div class="ml-auto flex items-center gap-3">
                 <x-desktop-user-menu />
@@ -405,7 +409,9 @@
 
                 <flux:header data-profile-scroll-header class="lg:hidden">
 
+            @if (! request()->routeIs('profile.edit'))
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Abrir o cerrar el menú de navegación" />
+            @endif
 
 
 
