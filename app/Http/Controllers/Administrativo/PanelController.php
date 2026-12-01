@@ -10,10 +10,10 @@ class PanelController extends Controller
     public function dashboard()
     {
         return view('administrativo.dashboard', [
-            'totalUsuarios' => $this->managedAccountsQuery()->count(),
+            'totalUsuarios' => User::managedAccounts()->count(),
             'totalProfesores' => $this->countByRole('Profesor'),
             'totalEstudiantes' => $this->countByRole('Estudiante'),
-            'usuariosRecientes' => $this->managedAccountsQuery()->latest('id_users')->limit(6)->get(),
+            'usuariosRecientes' => User::managedAccounts()->latest('id_users')->limit(6)->get(),
         ]);
     }
 
@@ -21,17 +21,9 @@ class PanelController extends Controller
     {
         $normalizedRole = strtolower(trim($role));
 
-        return $this->managedAccountsQuery()->where(function ($query) use ($normalizedRole) {
+        return User::managedAccounts()->where(function ($query) use ($normalizedRole) {
             $query->whereRaw('LOWER(TRIM(COALESCE(role, \'\'))) = ?', [$normalizedRole])
                 ->orWhereRaw('LOWER(TRIM(COALESCE(nom_rol, \'\'))) = ?', [$normalizedRole]);
         })->count();
-    }
-
-    private function managedAccountsQuery()
-    {
-        return User::query()->where(function ($query) {
-            $query->whereRaw("LOWER(TRIM(COALESCE(role, ''))) IN (?, ?)", ['profesor', 'estudiante'])
-                ->orWhereRaw("LOWER(TRIM(COALESCE(nom_rol, ''))) IN (?, ?)", ['profesor', 'estudiante']);
-        });
     }
 }

@@ -11,6 +11,7 @@ class InstitucionController extends Controller
     public function index()
     {
         $instituciones = Institucion::all();
+
         return view('instituciones.index', compact('instituciones'));
     }
 
@@ -40,12 +41,14 @@ class InstitucionController extends Controller
     public function show(string $nit)
     {
         $institucion = Institucion::findOrFail($nit);
+
         return view('instituciones.show', compact('institucion'));
     }
 
     public function edit(string $nit)
     {
         $institucion = Institucion::findOrFail($nit);
+
         return view('instituciones.edit', compact('institucion'));
     }
 
@@ -58,7 +61,7 @@ class InstitucionController extends Controller
             'direccion_principal' => 'required|string|max:150',
             'telefono_contacto' => 'nullable|string|max:20',
             'correo_electronico' => 'nullable|email|max:100',
-            'registro_dane' => 'nullable|string|max:30|unique:institucion,registro_dane,' . $nit . ',nit',
+            'registro_dane' => 'nullable|string|max:30|unique:institucion,registro_dane,'.$nit.',nit',
             'resolucion_aprobacion' => 'nullable|string|max:50',
             'url_logo' => 'nullable|string|max:255',
         ]);

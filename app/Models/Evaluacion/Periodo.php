@@ -2,15 +2,18 @@
 
 namespace App\Models\Evaluacion;
 
-use App\Models\Evaluacion\IndicadorLogro;
 use Illuminate\Database\Eloquent\Model;
 
 class Periodo extends Model
 {
     protected $table = 'periodo';
+
     protected $primaryKey = 'id_periodo';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [

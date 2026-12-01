@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Administrativo;
 
-use App\Models\User;
 use App\Models\Academico\Curso;
 use App\Models\Academico\Grado;
+use App\Models\Estudiante\Acudiente;
 use App\Models\Institucional\Institucion;
 use App\Models\Institucional\Sede;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -210,7 +211,7 @@ class AdministrativeUserManagementTest extends TestCase
 
         $response->assertRedirect(route('administrativo.usuarios.index'));
         $usuarioCreado = User::query()->where('email', 'estudiante.nuevo@example.com')->firstOrFail();
-        $acudiente = \App\Models\Estudiante\Acudiente::query()
+        $acudiente = Acudiente::query()
             ->where('documento_identidad', '523456789')
             ->firstOrFail();
 

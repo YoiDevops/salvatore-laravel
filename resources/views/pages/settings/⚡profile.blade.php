@@ -42,7 +42,7 @@ new #[Title('Profile settings')] class extends Component
                 'title' => 'Cuenta del sistema',
                 'items' => [
                     ['label' => 'Rol', 'value' => $roleLabel],
-                    ['label' => 'Estado de la cuenta', 'value' => $user->estado ?? $user->status ?? null],
+                    ['label' => 'Estado de la cuenta', 'value' => $user->effective_status],
                     ['label' => 'Correo de acceso', 'value' => $user->email],
                 ],
             ],
@@ -54,7 +54,7 @@ new #[Title('Profile settings')] class extends Component
         $profileSubtitle = $roleLabel;
         $quickFacts = [
             ['label' => 'Cuenta', 'value' => $roleLabel],
-            ['label' => 'Estado', 'value' => $user->estado ?? $user->status ?? 'Activo'],
+            ['label' => 'Estado', 'value' => $user->effective_status],
         ];
         $hasRoleRecord = true;
 
@@ -193,7 +193,7 @@ new #[Title('Profile settings')] class extends Component
 
         return [
             'role' => $roleLabel,
-            'accountStatus' => $user->estado ?? $user->status ?? 'Activo',
+            'accountStatus' => $user->effective_status,
             'displayName' => $displayName,
             'profileSubtitle' => $profileSubtitle,
             'quickFacts' => $quickFacts,

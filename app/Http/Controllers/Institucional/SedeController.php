@@ -22,12 +22,14 @@ class SedeController extends Controller
         }
 
         $sedes = $query->get();
+
         return view('sedes.index', compact('sedes'));
     }
 
     public function create()
     {
         $instituciones = Institucion::all();
+
         return view('sedes.create', compact('instituciones'));
     }
 
@@ -48,6 +50,7 @@ class SedeController extends Controller
     public function show(string $id)
     {
         $sede = Sede::with('institucion', 'cursos')->findOrFail($id);
+
         return view('sedes.show', compact('sede'));
     }
 
@@ -55,6 +58,7 @@ class SedeController extends Controller
     {
         $sede = Sede::findOrFail($id);
         $instituciones = Institucion::all();
+
         return view('sedes.edit', compact('sede', 'instituciones'));
     }
 

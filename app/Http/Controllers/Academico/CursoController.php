@@ -44,6 +44,7 @@ class CursoController extends Controller
         $sedes = Sede::all();
         $grados = Grado::all();
         $profesores = Profesor::all();
+
         return view('cursos.create', compact('sedes', 'grados', 'profesores'));
     }
 
@@ -65,6 +66,7 @@ class CursoController extends Controller
     public function show(string $id)
     {
         $curso = Curso::with('sede', 'grado', 'estudiantes')->findOrFail($id);
+
         return view('cursos.show', compact('curso'));
     }
 
@@ -74,6 +76,7 @@ class CursoController extends Controller
         $sedes = Sede::all();
         $grados = Grado::all();
         $profesores = Profesor::all();
+
         return view('cursos.edit', compact('curso', 'sedes', 'grados', 'profesores'));
     }
 

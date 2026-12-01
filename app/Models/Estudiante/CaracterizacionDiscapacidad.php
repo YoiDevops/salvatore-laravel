@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class CaracterizacionDiscapacidad extends Model
 {
     protected $table = 'caracterizacion_discapacidad';
+
     protected $primaryKey = 'id_caracterizacion';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [

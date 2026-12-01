@@ -52,7 +52,7 @@ class UsersTableSeeder extends Seeder
             ['id_users' => 40, 'name' => 'henry.quintero', 'email' => 'henry.quintero@losnaranjos.edu.co', 'role' => 'Profesor', 'status' => 'Activo', 'password' => '$2y$12$kgkPgXIdln7MX27UUq.ybODDJhWuw9XqIOj0o62WPk4rivjqEnEOC', 'nom_rol' => 'Profesor', 'estado' => 'Activo'],
             ['id_users' => 41, 'name' => 'sonia.giraldo', 'email' => 'sonia.giraldo@losnaranjos.edu.co', 'role' => 'Profesor', 'status' => 'Activo', 'password' => '$2y$12$Nz0m9YPE.u6YEPcMgNnf8u9PTJJpxobM5eweKdspeA9FXVgQFT72u', 'nom_rol' => 'Profesor', 'estado' => 'Activo'],
             ['id_users' => 42, 'name' => 'cesar.duque', 'email' => 'cesar.duque@losnaranjos.edu.co', 'role' => 'Profesor', 'status' => 'Activo', 'password' => '$2y$12$b9Xm1Hmgrj.RyNMswIBw.OTVm017o60lbJruz86VDz9VlPs8GdWKa', 'nom_rol' => 'Profesor', 'estado' => 'Activo'],
-            ['id_users' => 43, 'name' => 'pilar.munera', 'email' => 'pilar.munera@losnaranjos.edu.co', 'role' => 'Profesor', 'status' => 'Activo', 'password' => '$2y$12$DAF7ClWApBsXgDivKw9gteznjCHXoZiB32fm2GKk.v7xj.JDRwvrO', 'nom_rol' => 'Profesor', 'estado' => 'Activo']
+            ['id_users' => 43, 'name' => 'pilar.munera', 'email' => 'pilar.munera@losnaranjos.edu.co', 'role' => 'Profesor', 'status' => 'Activo', 'password' => '$2y$12$DAF7ClWApBsXgDivKw9gteznjCHXoZiB32fm2GKk.v7xj.JDRwvrO', 'nom_rol' => 'Profesor', 'estado' => 'Activo'],
         ];
 
         DB::table('users')->upsert(

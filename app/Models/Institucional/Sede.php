@@ -8,9 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class Sede extends Model
 {
     protected $table = 'sede';
+
     protected $primaryKey = 'id_sede';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [

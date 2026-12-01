@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Academico;
 
 use App\Http\Controllers\Controller;
-use App\Models\Academico\Asignatura;
 use App\Models\Academico\Area;
+use App\Models\Academico\Asignatura;
 use Illuminate\Http\Request;
 
 class AsignaturaController extends Controller
@@ -27,12 +27,14 @@ class AsignaturaController extends Controller
 
         $asignaturas = $query->get();
         $areas = Area::all();
+
         return view('asignaturas.index', compact('asignaturas', 'areas'));
     }
 
     public function create()
     {
         $areas = Area::all();
+
         return view('asignaturas.create', compact('areas'));
     }
 
@@ -54,6 +56,7 @@ class AsignaturaController extends Controller
     public function show(string $id)
     {
         $asignatura = Asignatura::with('area', 'indicadoresLogro')->findOrFail($id);
+
         return view('asignaturas.show', compact('asignatura'));
     }
 
@@ -61,6 +64,7 @@ class AsignaturaController extends Controller
     {
         $asignatura = Asignatura::findOrFail($id);
         $areas = Area::all();
+
         return view('asignaturas.edit', compact('asignatura', 'areas'));
     }
 

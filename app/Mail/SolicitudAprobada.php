@@ -2,9 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\Academico\Curso;
 use App\Models\Solicitud;
 use App\Models\User;
-use App\Models\Academico\Curso;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -18,7 +18,7 @@ class SolicitudAprobada extends Mailable
     public function __construct(
         public Solicitud $solicitud,
         public User $usuario,
-        public string $contrasenaTemporal,
+        public ?string $contrasenaTemporal,
         public Curso $curso,
     ) {}
 

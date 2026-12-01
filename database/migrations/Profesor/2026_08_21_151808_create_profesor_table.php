@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('profesor', function (Blueprint $table) {
             $table->increments('id_profesor');
             $table->unsignedInteger('id_usuario')->unique();
-            $table->enum('tipo_documento', ["CC","CE","PASAPORTE","PPT"]);
+            $table->enum('tipo_documento', ['CC', 'CE', 'PASAPORTE', 'PPT']);
             $table->string('documento_profesor', 20)->unique();
             $table->string('nombres_profesor', 50);
             $table->string('apellidos_profesor', 50);
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->string('direccion_residencia', 150)->nullable();
             $table->date('fecha_ingreso_colegio')->nullable();
             $table->string('tipo_contra', 50)->nullable();
-            $table->enum('estado_profesor', ["Activo","Inactivo","Licencia"])->nullable();
+            $table->enum('estado_profesor', ['Activo', 'Inactivo', 'Licencia'])->nullable();
         });
 
         Schema::enableForeignKeyConstraints();

@@ -17,8 +17,8 @@ return new class extends Migration
             $table->increments('id_caracterizacion');
             $table->string('tipo_discapacidad', 60);
             $table->text('diagnostico')->nullable();
-            $table->enum('grado_discapacidad', ["Leve","Moderada","Severa"]);
-            $table->enum('permanencia', ["Temporal","Permanente"]);
+            $table->enum('grado_discapacidad', ['Leve', 'Moderada', 'Severa']);
+            $table->enum('permanencia', ['Temporal', 'Permanente']);
             $table->string('grado_atencion', 80)->nullable();
         });
 

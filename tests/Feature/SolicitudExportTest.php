@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\SolicitudController;
 use App\Models\Solicitud;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -54,6 +55,7 @@ class SolicitudExportTest extends TestCase
             'estudiante_grado_atencion' => 'Aula regular',
         ]));
 
+        $this->actingAs(User::factory()->admin()->create());
         $response = app(SolicitudController::class)->exportStudents();
         ob_start();
         $response->sendContent();

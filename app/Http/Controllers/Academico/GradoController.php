@@ -14,6 +14,7 @@ class GradoController extends Controller
             ->when($request->input('filter') === 'con_cursos', fn ($query) => $query->has('cursos'))
             ->when($request->input('filter') === 'sin_cursos', fn ($query) => $query->doesntHave('cursos'))
             ->get();
+
         return view('grados.index', compact('grados'));
     }
 
@@ -39,12 +40,14 @@ class GradoController extends Controller
     public function show(string $id)
     {
         $grado = Grado::with('cursos')->findOrFail($id);
+
         return view('grados.show', compact('grado'));
     }
 
     public function edit(string $id)
     {
         $grado = Grado::findOrFail($id);
+
         return view('grados.edit', compact('grado'));
     }
 

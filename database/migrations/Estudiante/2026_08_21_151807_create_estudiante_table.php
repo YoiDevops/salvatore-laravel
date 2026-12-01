@@ -22,16 +22,16 @@ return new class extends Migration
             $table->foreign('id_acudiente')->references('id_acudiente')->on('acudiente');
             $table->unsignedInteger('id_caracterizacion')->index()->nullable();
             $table->foreign('id_caracterizacion')->references('id_caracterizacion')->on('caracterizacion_discapacidad');
-            $table->enum('tipo_documento', ["RC","TI","CC","CE","PASAPORTE","PPT"]);
+            $table->enum('tipo_documento', ['RC', 'TI', 'CC', 'CE', 'PASAPORTE', 'PPT']);
             $table->string('documento_identidad', 20)->unique();
             $table->string('nombres_estudiante', 50);
             $table->string('apellidos_estudiante', 50);
             $table->date('fecha_nacimiento');
-            $table->enum('genero', ["Masculino","Femenino","Otro"]);
-            $table->enum('tipo_sangre', ["A+","A-","B+","B-","AB+","AB-","O+","O-"]);
+            $table->enum('genero', ['Masculino', 'Femenino', 'Otro']);
+            $table->enum('tipo_sangre', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']);
             $table->string('lugar_nacimiento', 80)->nullable();
             $table->string('eps', 80)->nullable();
-            $table->enum('estado_estudiante', ["Activo","Retirado","Graduado","Suspendido"])->nullable();
+            $table->enum('estado_estudiante', ['Activo', 'Retirado', 'Graduado', 'Suspendido'])->nullable();
         });
 
         Schema::enableForeignKeyConstraints();

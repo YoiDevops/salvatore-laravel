@@ -16,7 +16,7 @@ class ColombiaLocations
     public function departments(): array
     {
         return Cache::remember('colombia.departments', now()->addDays(30), fn () => $this->fetchLocations(
-            self::API_BASE_URL . '/Department',
+            self::API_BASE_URL.'/Department',
         ));
     }
 
@@ -28,7 +28,7 @@ class ColombiaLocations
         return Cache::remember(
             "colombia.department.{$departmentId}.municipalities",
             now()->addDays(30),
-            fn () => $this->fetchLocations(self::API_BASE_URL . "/Department/{$departmentId}/cities"),
+            fn () => $this->fetchLocations(self::API_BASE_URL."/Department/{$departmentId}/cities"),
         );
     }
 

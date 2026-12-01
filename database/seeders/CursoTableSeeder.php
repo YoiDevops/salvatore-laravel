@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 
 class CursoTableSeeder extends Seeder
 {
-
     /**
      * Auto generated seed file
      *
@@ -14,13 +13,11 @@ class CursoTableSeeder extends Seeder
      */
     public function run()
     {
-        
 
         \DB::table('curso')->delete();
-        
-        \DB::table('curso')->insert(array (
-            0 => 
-            array (
+
+        \DB::table('curso')->insert([
+            0 => [
                 'id_curso' => 1,
                 'id_sede' => 1,
                 'id_grado' => 1,
@@ -28,9 +25,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            1 => 
-            array (
+            ],
+            1 => [
                 'id_curso' => 2,
                 'id_sede' => 1,
                 'id_grado' => 4,
@@ -38,9 +34,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            2 => 
-            array (
+            ],
+            2 => [
                 'id_curso' => 3,
                 'id_sede' => 2,
                 'id_grado' => 7,
@@ -48,9 +43,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '25',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            3 => 
-            array (
+            ],
+            3 => [
                 'id_curso' => 4,
                 'id_sede' => 2,
                 'id_grado' => 10,
@@ -58,9 +52,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            4 => 
-            array (
+            ],
+            4 => [
                 'id_curso' => 5,
                 'id_sede' => 3,
                 'id_grado' => 13,
@@ -68,9 +61,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            5 => 
-            array (
+            ],
+            5 => [
                 'id_curso' => 6,
                 'id_sede' => 3,
                 'id_grado' => 2,
@@ -78,9 +70,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '28',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            6 => 
-            array (
+            ],
+            6 => [
                 'id_curso' => 7,
                 'id_sede' => 4,
                 'id_grado' => 5,
@@ -88,9 +79,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            7 => 
-            array (
+            ],
+            7 => [
                 'id_curso' => 8,
                 'id_sede' => 4,
                 'id_grado' => 8,
@@ -98,9 +88,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '25',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            8 => 
-            array (
+            ],
+            8 => [
                 'id_curso' => 9,
                 'id_sede' => 5,
                 'id_grado' => 11,
@@ -108,9 +97,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            9 => 
-            array (
+            ],
+            9 => [
                 'id_curso' => 10,
                 'id_sede' => 5,
                 'id_grado' => 14,
@@ -118,9 +106,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            10 => 
-            array (
+            ],
+            10 => [
                 'id_curso' => 11,
                 'id_sede' => 6,
                 'id_grado' => 3,
@@ -128,9 +115,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '25',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            11 => 
-            array (
+            ],
+            11 => [
                 'id_curso' => 12,
                 'id_sede' => 6,
                 'id_grado' => 6,
@@ -138,9 +124,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '28',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            12 => 
-            array (
+            ],
+            12 => [
                 'id_curso' => 13,
                 'id_sede' => 7,
                 'id_grado' => 9,
@@ -148,9 +133,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            13 => 
-            array (
+            ],
+            13 => [
                 'id_curso' => 14,
                 'id_sede' => 7,
                 'id_grado' => 12,
@@ -158,9 +142,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '30',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            14 => 
-            array (
+            ],
+            14 => [
                 'id_curso' => 15,
                 'id_sede' => 8,
                 'id_grado' => 15,
@@ -168,9 +151,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '28',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            15 => 
-            array (
+            ],
+            15 => [
                 'id_curso' => 16,
                 'id_sede' => 8,
                 'id_grado' => 16,
@@ -178,9 +160,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '20',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            16 => 
-            array (
+            ],
+            16 => [
                 'id_curso' => 17,
                 'id_sede' => 9,
                 'id_grado' => 17,
@@ -188,9 +169,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '20',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            17 => 
-            array (
+            ],
+            17 => [
                 'id_curso' => 18,
                 'id_sede' => 9,
                 'id_grado' => 18,
@@ -198,9 +178,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '18',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-            18 => 
-            array (
+            ],
+            18 => [
                 'id_curso' => 19,
                 'id_sede' => 10,
                 'id_grado' => 19,
@@ -208,9 +187,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '18',
                 'jornada' => 'Tarde',
                 'ano_lectivo' => '2026',
-            ),
-            19 => 
-            array (
+            ],
+            19 => [
                 'id_curso' => 20,
                 'id_sede' => 10,
                 'id_grado' => 20,
@@ -218,9 +196,8 @@ class CursoTableSeeder extends Seeder
                 'cupo_maximo' => '15',
                 'jornada' => 'Mañana',
                 'ano_lectivo' => '2026',
-            ),
-        ));
-        
-        
+            ],
+        ]);
+
     }
 }

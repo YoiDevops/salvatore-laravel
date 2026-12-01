@@ -1,19 +1,19 @@
 <?php
 require 'conexion.php';
 
-if (!isset($_GET['id']) || empty($_GET['id'])) {
-    die('No se recibió el ID del curso.');
+if (! isset($_GET['id']) || empty($_GET['id'])) {
+    exit('No se recibió el ID del curso.');
 }
 
-$id = (int)$_GET['id'];
+$id = (int) $_GET['id'];
 
-$stmt = $mysqli->prepare("SELECT * FROM curso WHERE id_curso = ?");
-$stmt->bind_param("i", $id);
+$stmt = $mysqli->prepare('SELECT * FROM curso WHERE id_curso = ?');
+$stmt->bind_param('i', $id);
 $stmt->execute();
 $resultado = $stmt->get_result();
 
 if ($resultado->num_rows === 0) {
-    die('No se encontró el curso.');
+    exit('No se encontró el curso.');
 }
 
 $cursos = $resultado->fetch_assoc();
@@ -45,22 +45,42 @@ $cursos = $resultado->fetch_assoc();
             <label>Sede</label>
             <select name="sed" required>
                 <option value="0">Selecciona una Sede</option>
-                <option value="1" <?php if(($cursos['id_sede'] ?? '') == '1') echo 'selected'; ?>>Sede Principal</option>
-                <option value="2" <?php if(($cursos['id_sede'] ?? '') == '2') echo 'selected'; ?>>Sede Norte</option>
-                <option value="3" <?php if(($cursos['id_sede'] ?? '') == '3') echo 'selected'; ?>>Sede Sur</option>
-                <option value="4" <?php if(($cursos['id_sede'] ?? '') == '4') echo 'selected'; ?>>Sede Occidente</option>
-                <option value="5" <?php if(($cursos['id_sede'] ?? '') == '5') echo 'selected'; ?>>Sede Oriente</option>
+                <option value="1" <?php if (($cursos['id_sede'] ?? '') == '1') {
+                    echo 'selected';
+                } ?>>Sede Principal</option>
+                <option value="2" <?php if (($cursos['id_sede'] ?? '') == '2') {
+                    echo 'selected';
+                } ?>>Sede Norte</option>
+                <option value="3" <?php if (($cursos['id_sede'] ?? '') == '3') {
+                    echo 'selected';
+                } ?>>Sede Sur</option>
+                <option value="4" <?php if (($cursos['id_sede'] ?? '') == '4') {
+                    echo 'selected';
+                } ?>>Sede Occidente</option>
+                <option value="5" <?php if (($cursos['id_sede'] ?? '') == '5') {
+                    echo 'selected';
+                } ?>>Sede Oriente</option>
             </select>
         </div>
         <div class="entrada">
             <label>Grado</label>
             <select name="gra" required>
                 <option value="0">Selecciona un grado</option>
-                <option value="1"<?php if($cursos['id_grado'] == 1) echo 'selected'; ?>>Primero</option>
-                <option value="2"<?php if($cursos['id_grado'] == 2) echo 'selected'; ?>>Segundo</option>
-                <option value="3"<?php if($cursos['id_grado'] == 3) echo 'selected'; ?>>Tercero</option>
-                <option value="4"<?php if($cursos['id_grado'] == 4) echo 'selected'; ?>>Cuarto</option>
-                <option value="5"<?php if($cursos['id_grado'] == 5) echo 'selected'; ?>>Quinto</option>
+                <option value="1"<?php if ($cursos['id_grado'] == 1) {
+                    echo 'selected';
+                } ?>>Primero</option>
+                <option value="2"<?php if ($cursos['id_grado'] == 2) {
+                    echo 'selected';
+                } ?>>Segundo</option>
+                <option value="3"<?php if ($cursos['id_grado'] == 3) {
+                    echo 'selected';
+                } ?>>Tercero</option>
+                <option value="4"<?php if ($cursos['id_grado'] == 4) {
+                    echo 'selected';
+                } ?>>Cuarto</option>
+                <option value="5"<?php if ($cursos['id_grado'] == 5) {
+                    echo 'selected';
+                } ?>>Quinto</option>
             </select>
         </div>
 
@@ -68,8 +88,12 @@ $cursos = $resultado->fetch_assoc();
             <label>Jornada</label>
             <select name="jor" required>
                 <option value="">Seleccione una jornada</option>
-                <option value="1"<?php if($cursos['id_jornada'] == 1) echo 'selected'; ?>>Mañana</option>
-                <option value="2"<?php if($cursos['id_jornada'] == 2) echo 'selected'; ?>>Tarde</option>
+                <option value="1"<?php if ($cursos['id_jornada'] == 1) {
+                    echo 'selected';
+                } ?>>Mañana</option>
+                <option value="2"<?php if ($cursos['id_jornada'] == 2) {
+                    echo 'selected';
+                } ?>>Tarde</option>
             </select>
         </div>
         <div class="entrada">

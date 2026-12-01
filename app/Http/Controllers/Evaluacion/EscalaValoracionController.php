@@ -15,6 +15,7 @@ class EscalaValoracionController extends Controller
             $query->where('nombre_desempeno', 'like', "%{$search}%")
                 ->orWhere('definicion_escala', 'like', "%{$search}%");
         })->when($request->filled('filter'), fn ($query) => $query->where('nombre_desempeno', $request->input('filter')))->get();
+
         return view('escalas.index', compact('escalas'));
     }
 
@@ -40,12 +41,14 @@ class EscalaValoracionController extends Controller
     public function show(string $id)
     {
         $escala = EscalaValoracion::with('indicadoresLogro')->findOrFail($id);
+
         return view('escalas.show', compact('escala'));
     }
 
     public function edit(string $id)
     {
         $escala = EscalaValoracion::findOrFail($id);
+
         return view('escalas.edit', compact('escala'));
     }
 

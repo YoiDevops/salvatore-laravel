@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class Acudiente extends Model
 {
     protected $table = 'acudiente';
+
     protected $primaryKey = 'id_acudiente';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [

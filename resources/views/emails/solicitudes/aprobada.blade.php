@@ -31,8 +31,12 @@
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Correo de contacto:</strong> {{ $solicitud->acudiente_correo }}</p>
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Rol:</strong> Estudiante</p>
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Curso asignado:</strong> {{ $curso->nombre_curso }}@if ($curso->grado) — {{ $curso->grado->nombre_grado }}@endif</p>
-                                        <p style="margin:0;font-size:14px;line-height:1.6;"><strong>Contraseña temporal:</strong> <span style="font-family:monospace;">{{ $contrasenaTemporal }}</span></p>
-                                        <p style="margin:12px 0 0;font-size:13px;line-height:1.6;">Cámbiala después de ingresar y no la compartas con otras personas.</p>
+                                        @if ($contrasenaTemporal)
+                                            <p style="margin:0;font-size:14px;line-height:1.6;"><strong>Contraseña temporal:</strong> <span style="font-family:monospace;">{{ $contrasenaTemporal }}</span></p>
+                                            <p style="margin:12px 0 0;font-size:13px;line-height:1.6;">Cámbiala después de ingresar y no la compartas con otras personas.</p>
+                                        @else
+                                            <p style="margin:0;font-size:13px;line-height:1.6;">La cuenta ya existía. No se modificó su contraseña; usa recuperación si no recuerda el acceso.</p>
+                                        @endif
                                     </td>
                                 </tr>
                             </table>

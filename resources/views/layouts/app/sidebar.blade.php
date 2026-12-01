@@ -139,9 +139,8 @@
                 @elseif ($rolActual === 'administrador')
 
                     @php
-                        $panelRoute = $rolActual === 'administrativo' ? 'dashboardAdministrativo' : 'dashboardAdmin';
-                        $usuariosRoute = $rolActual === 'administrativo' ? 'administrativo.usuarios.index' : 'usuarios.index';
-                        $administradoresRoute = $usuariosRoute;
+                        $panelRoute = 'dashboardAdmin';
+                        $usuariosRoute = 'usuarios.index';
                     @endphp
 
                     {{-- GESTION ACADEMICA: todo anidado y escalonado hacia la derecha,
@@ -152,7 +151,7 @@
 
                         <flux:sidebar.item icon="squares-2x2" :href="route($panelRoute)" :current="request()->routeIs($panelRoute)" wire:navigate.hover>
 
-                            {{ $rolActual === 'administrativo' ? 'Panel del administrativo' : 'Panel administrativo' }}
+                            Panel administrativo
 
                         </flux:sidebar.item>
 
@@ -210,13 +209,6 @@
 
                         @endforeach
 
-                        <flux:sidebar.item class="pl-9" icon="shield-check" :href="route($administradoresRoute, ['role' => 'Administrador'])" :current="request()->routeIs($administradoresRoute) && request('role') === 'Administrador'" wire:navigate.hover>
-                            Administradores
-                        </flux:sidebar.item>
-
-
-
-                        @if ($rolActual !== 'administrativo')
                         {{-- EVALUACION: periodos, indicadores y escalas de valoracion --}}
 
                         <div class="mt-2 flex items-center gap-2 pl-6 text-xs font-semibold uppercase tracking-wide text-[#8b96a3] dark:text-zinc-400">
@@ -247,10 +239,6 @@
                             @endif
 
                         @endforeach
-
-                        @endif
-
-
 
                         {{-- ADMINISTRACION: usuarios, roles y sedes --}}
 
@@ -315,6 +303,23 @@
                         <flux:sidebar.item class="pl-9" icon="document-text" :href="route('administrativo.archivos-excel.index')" :current="request()->routeIs('administrativo.archivos-excel.*')" wire:navigate.hover>
                             Todas las solicitudes
                         </flux:sidebar.item>
+
+                        <div class="mt-4 flex items-center gap-2 pl-3 text-xs font-semibold uppercase tracking-wide text-[#8b96a3] dark:text-zinc-400">
+                            <flux:icon name="academic-cap" class="size-4" />
+                            Gestión académica
+                        </div>
+
+                        @foreach([
+                            ['estudiantes.index', 'Estudiantes', 'academic-cap'],
+                            ['profesores.index', 'Profesores', 'user-group'],
+                            ['acudientes.index', 'Acudientes', 'users'],
+                        ] as [$routeName, $label, $icon])
+                            @if (Route::has($routeName))
+                                <flux:sidebar.item class="pl-9" icon="{{ $icon }}" :href="route($routeName)" :current="request()->routeIs($routeName)" wire:navigate.hover>
+                                    {{ $label }}
+                                </flux:sidebar.item>
+                            @endif
+                        @endforeach
 
                     </flux:sidebar.group>
                 @endif

@@ -45,7 +45,7 @@ class AcudienteController extends Controller
     {
         $validated = $request->validate([
             'tipo_documento' => 'required|in:CC,TI,CE,PASAPORTE,PEP,PPT',
-            'documento_identidad' => 'required|string|max:20|unique:acudiente,documento_identidad',
+            'documento_identidad' => 'required|string|max:20',
             'nombres_acudiente' => 'required|string|max:50',
             'apellidos_acudiente' => 'required|string|max:50',
             'fecha_nacimiento' => 'nullable|date',
@@ -66,12 +66,14 @@ class AcudienteController extends Controller
     public function show(string $id)
     {
         $acudiente = Acudiente::with('estudiantes')->findOrFail($id);
+
         return view('acudientes.show', compact('acudiente'));
     }
 
     public function edit(string $id)
     {
         $acudiente = Acudiente::findOrFail($id);
+
         return view('acudientes.edit', compact('acudiente'));
     }
 
@@ -81,7 +83,7 @@ class AcudienteController extends Controller
 
         $validated = $request->validate([
             'tipo_documento' => 'required|in:CC,TI,CE,PASAPORTE,PEP,PPT',
-            'documento_identidad' => 'required|string|max:20|unique:acudiente,documento_identidad,' . $id . ',id_acudiente',
+            'documento_identidad' => 'required|string|max:20|unique:acudiente,documento_identidad,'.$id.',id_acudiente',
             'nombres_acudiente' => 'required|string|max:50',
             'apellidos_acudiente' => 'required|string|max:50',
             'fecha_nacimiento' => 'nullable|date',

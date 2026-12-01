@@ -10,8 +10,12 @@ Documento para ingresar: {{ $solicitud->estudiante_numero_documento }}
 Correo de contacto: {{ $solicitud->acudiente_correo }}
 Rol: Estudiante
 Curso asignado: {{ $curso->nombre_curso }}@if ($curso->grado) — {{ $curso->grado->nombre_grado }}@endif
+@if ($contrasenaTemporal)
 Contraseña temporal: {{ $contrasenaTemporal }}
 Cámbiala después de ingresar y no la compartas con otras personas.
+@else
+La cuenta ya existía. No se modificó su contraseña; usa recuperación si no recuerda el acceso.
+@endif
 
 Ingresa al portal: {{ route('login') }}
 

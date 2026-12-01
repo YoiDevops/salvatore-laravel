@@ -1,13 +1,12 @@
 <?php
-require 'conexion.php'; 
+require 'conexion.php';
 
-$where = "";
+$where = '';
 
-if(isset($_POST['dato']) && !empty(trim($_POST['dato']))){
+if (isset($_POST['dato']) && ! empty(trim($_POST['dato']))) {
     $valor = $mysqli->real_escape_string($_POST['dato']);
-    $where = "WHERE nombre_curso LIKE '%$valor%'"; 
+    $where = "WHERE nombre_curso LIKE '%$valor%'";
 }
-
 
 $sql = "SELECT id_curso, id_sede, id_grado, id_jornada, nombre_curso, cupo_maximo
         FROM curso
@@ -78,8 +77,8 @@ $mensajeCurso = is_string($estadoCurso) ? ($mensajesCurso[$estadoCurso] ?? null)
                         </tr>
                     </thead>
                     <tbody>
-                    <?php if ($resultado) { 
-                        while($fila = $resultado->fetch_assoc()){ ?>
+                    <?php if ($resultado) {
+                        while ($fila = $resultado->fetch_assoc()) { ?>
                         <tr>
                             <td>
                                 <!-- El id_curso se queda de forma interna sin columna visible -->
@@ -91,8 +90,8 @@ $mensajeCurso = is_string($estadoCurso) ? ($mensajesCurso[$estadoCurso] ?? null)
                             <td><?php echo $fila['nombre_curso']; ?></td>
                             <td><?php echo $fila['cupo_maximo']; ?></td>
                         </tr>
-                    <?php } 
-                    } ?>
+                    <?php }
+                        } ?>
                     </tbody>
                 </table>
             </div>
@@ -170,7 +169,7 @@ function eliminarCursoSeleccionado() {
 }
 
 </script>
-<?php if ($mensajeCurso !== null): ?>
+<?php if ($mensajeCurso !== null) { ?>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             window.showAppNotice({
@@ -179,7 +178,7 @@ function eliminarCursoSeleccionado() {
             });
         });
     </script>
-<?php endif; ?>
+<?php } ?>
 </body>
 </html>
 

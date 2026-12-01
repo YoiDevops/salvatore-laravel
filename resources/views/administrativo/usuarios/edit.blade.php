@@ -25,19 +25,16 @@
                     @csrf
                     @method('PUT')
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <flux:input name="name" label="Usuario" :value="$usuario->name" required />
+                        <flux:input name="name" label="Usuario" :value="$usuario->name" maxlength="30" required />
                         <flux:input name="email" type="email" label="Correo electrónico" :value="$usuario->email" required />
-                        <flux:select name="role" label="Rol" required>
-                            <option value="Profesor" @selected($usuario->effective_role === 'Profesor')>Profesor</option>
-                            <option value="Estudiante" @selected($usuario->effective_role === 'Estudiante')>Estudiante</option>
-                        </flux:select>
+                        <flux:input name="role_display" label="Rol" :value="$usuario->effective_role" readonly />
                         <flux:select name="status" label="Estado" required>
-                            <option value="Activo" @selected(($usuario->status ?? $usuario->estado) === 'Activo')>Activo</option>
-                            <option value="Inactivo" @selected(($usuario->status ?? $usuario->estado) === 'Inactivo')>Inactivo</option>
+                            <option value="Activo" @selected($usuario->effective_status === 'Activo')>Activo</option>
+                            <option value="Inactivo" @selected($usuario->effective_status === 'Inactivo')>Inactivo</option>
                         </flux:select>
                         <div class="sm:col-span-2">
                             <flux:input name="password" type="password" label="Nueva contraseña" placeholder="Dejar vacío para conservar la actual" />
-                            <p class="mt-1.5 text-xs text-zinc-500">Solo diligénciala si deseas cambiar la contraseña.</p>
+                            <p class="mt-1.5 text-xs text-zinc-500">Solo diligénciala si deseas cambiar la contraseña. Debe tener mínimo 8 caracteres, incluir letras y números.</p>
                         </div>
                     </div>
 

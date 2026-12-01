@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 
 class AcudienteTableSeeder extends Seeder
 {
-
     /**
      * Auto generated seed file
      *
@@ -14,13 +13,11 @@ class AcudienteTableSeeder extends Seeder
      */
     public function run()
     {
-        
 
         \DB::table('acudiente')->delete();
-        
-        \DB::table('acudiente')->insert(array (
-            0 => 
-            array (
+
+        \DB::table('acudiente')->insert([
+            0 => [
                 'id_acudiente' => 1,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1012345678',
@@ -34,9 +31,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'carlos.gomez@gmail.com',
                 'lugar_trabajo' => 'Empresa X',
                 'ocupacion' => 'Ingeniero',
-            ),
-            1 => 
-            array (
+            ],
+            1 => [
                 'id_acudiente' => 2,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1018765432',
@@ -50,9 +46,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'maria.rojas@gmail.com',
                 'lugar_trabajo' => 'Hospital Y',
                 'ocupacion' => 'Enfermera',
-            ),
-            2 => 
-            array (
+            ],
+            2 => [
                 'id_acudiente' => 3,
                 'tipo_documento' => 'CE',
                 'documento_identidad' => '50987654',
@@ -66,9 +61,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'john.smith@gmail.com',
                 'lugar_trabajo' => 'Independiente',
                 'ocupacion' => 'Comerciante',
-            ),
-            3 => 
-            array (
+            ],
+            3 => [
                 'id_acudiente' => 4,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1023456789',
@@ -82,9 +76,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'andrea.mendoza@gmail.com',
                 'lugar_trabajo' => 'Banco Z',
                 'ocupacion' => 'Contadora',
-            ),
-            4 => 
-            array (
+            ],
+            4 => [
                 'id_acudiente' => 5,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1034567890',
@@ -98,9 +91,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'jorge.castro@gmail.com',
                 'lugar_trabajo' => 'Constructora A',
                 'ocupacion' => 'Arquitecto',
-            ),
-            5 => 
-            array (
+            ],
+            5 => [
                 'id_acudiente' => 6,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1045678901',
@@ -114,9 +106,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'sonia.vargas@gmail.com',
                 'lugar_trabajo' => 'Colegio B',
                 'ocupacion' => 'Docente',
-            ),
-            6 => 
-            array (
+            ],
+            6 => [
                 'id_acudiente' => 7,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1056789012',
@@ -130,9 +121,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'fernando.morales@gmail.com',
                 'lugar_trabajo' => 'Taller C',
                 'ocupacion' => 'Mecánico',
-            ),
-            7 => 
-            array (
+            ],
+            7 => [
                 'id_acudiente' => 8,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1067890123',
@@ -146,9 +136,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'diana.herrera@gmail.com',
                 'lugar_trabajo' => 'Pensionado',
                 'ocupacion' => 'Hogar',
-            ),
-            8 => 
-            array (
+            ],
+            8 => [
                 'id_acudiente' => 9,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1078901234',
@@ -162,9 +151,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'oscar.navarro@gmail.com',
                 'lugar_trabajo' => 'Almacén D',
                 'ocupacion' => 'Administrador',
-            ),
-            9 => 
-            array (
+            ],
+            9 => [
                 'id_acudiente' => 10,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1089012345',
@@ -178,9 +166,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'claudia.benitez@gmail.com',
                 'lugar_trabajo' => 'Clínica E',
                 'ocupacion' => 'Odontóloga',
-            ),
-            10 => 
-            array (
+            ],
+            10 => [
                 'id_acudiente' => 11,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1090123456',
@@ -194,9 +181,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'gustavo.pineda@gmail.com',
                 'lugar_trabajo' => 'Empresa F',
                 'ocupacion' => 'Diseñador',
-            ),
-            11 => 
-            array (
+            ],
+            11 => [
                 'id_acudiente' => 12,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1101234567',
@@ -210,9 +196,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'paola.suarez@gmail.com',
                 'lugar_trabajo' => 'Agencia G',
                 'ocupacion' => 'Abogada',
-            ),
-            12 => 
-            array (
+            ],
+            12 => [
                 'id_acudiente' => 13,
                 'tipo_documento' => 'PASAPORTE',
                 'documento_identidad' => 'P9876543',
@@ -226,9 +211,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'robert.johnson@gmail.com',
                 'lugar_trabajo' => 'Multinacional H',
                 'ocupacion' => 'Consultor',
-            ),
-            13 => 
-            array (
+            ],
+            13 => [
                 'id_acudiente' => 14,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1123456789',
@@ -242,9 +226,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'martha.camargo@gmail.com',
                 'lugar_trabajo' => 'Empresa I',
                 'ocupacion' => 'Secretaria',
-            ),
-            14 => 
-            array (
+            ],
+            14 => [
                 'id_acudiente' => 15,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1134567890',
@@ -258,9 +241,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'javier.rios@gmail.com',
                 'lugar_trabajo' => 'Transportes J',
                 'ocupacion' => 'Conductor',
-            ),
-            15 => 
-            array (
+            ],
+            15 => [
                 'id_acudiente' => 16,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1145678901',
@@ -274,9 +256,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'gloria.duarte@gmail.com',
                 'lugar_trabajo' => 'Restaurante K',
                 'ocupacion' => 'Chef',
-            ),
-            16 => 
-            array (
+            ],
+            16 => [
                 'id_acudiente' => 17,
                 'tipo_documento' => 'PEP',
                 'documento_identidad' => '9012345678',
@@ -290,9 +271,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'yusneidy.lovera@gmail.com',
                 'lugar_trabajo' => 'Estética L',
                 'ocupacion' => 'Esteticista',
-            ),
-            17 => 
-            array (
+            ],
+            17 => [
                 'id_acudiente' => 18,
                 'tipo_documento' => 'PPT',
                 'documento_identidad' => '8012345679',
@@ -306,9 +286,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'wilmer.bracho@gmail.com',
                 'lugar_trabajo' => 'Supermercado M',
                 'ocupacion' => 'Cajero',
-            ),
-            18 => 
-            array (
+            ],
+            18 => [
                 'id_acudiente' => 19,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1178901234',
@@ -322,9 +301,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'hernan.ortiz@gmail.com',
                 'lugar_trabajo' => 'Universidad N',
                 'ocupacion' => 'Profesor',
-            ),
-            19 => 
-            array (
+            ],
+            19 => [
                 'id_acudiente' => 20,
                 'tipo_documento' => 'CC',
                 'documento_identidad' => '1189012345',
@@ -338,9 +316,8 @@ class AcudienteTableSeeder extends Seeder
                 'correo_acudiente' => 'sandra.mejia@gmail.com',
                 'lugar_trabajo' => 'Banco O',
                 'ocupacion' => 'Asesora',
-            ),
-        ));
-        
-        
+            ],
+        ]);
+
     }
 }

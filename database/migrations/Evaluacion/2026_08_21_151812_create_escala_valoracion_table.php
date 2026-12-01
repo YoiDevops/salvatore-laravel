@@ -15,7 +15,7 @@ return new class extends Migration
 
         Schema::create('escala_valoracion', function (Blueprint $table) {
             $table->increments('id_escala');
-            $table->enum('nombre_desempeno', ["Superior","Alto","Basico","Bajo"]);
+            $table->enum('nombre_desempeno', ['Superior', 'Alto', 'Basico', 'Bajo']);
             $table->decimal('nota_minima', 1, 0);
             $table->decimal('nota_maxima', 5, 0);
             $table->text('definicion_escala')->nullable();

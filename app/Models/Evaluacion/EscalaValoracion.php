@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class EscalaValoracion extends Model
 {
     protected $table = 'escala_valoracion';
+
     protected $primaryKey = 'id_escala';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [

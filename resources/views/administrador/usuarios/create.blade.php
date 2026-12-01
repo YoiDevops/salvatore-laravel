@@ -9,7 +9,7 @@
             <form action="{{ route('usuarios.store') }}" method="POST" class="space-y-4">
                 @csrf
 
-                <flux:input label="Nombre" name="name" value="{{ old('name') }}" required />
+                <flux:input label="Nombre" name="name" value="{{ old('name') }}" maxlength="30" required />
                 <flux:input label="Correo Electrónico" type="email" name="email" value="{{ old('email') }}" required />
                 <flux:input label="Contraseña" type="password" name="password" required />
 

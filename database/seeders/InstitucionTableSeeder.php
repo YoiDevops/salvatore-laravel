@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 
 class InstitucionTableSeeder extends Seeder
 {
-
     /**
      * Auto generated seed file
      *
@@ -14,13 +13,11 @@ class InstitucionTableSeeder extends Seeder
      */
     public function run()
     {
-        
 
         \DB::table('institucion')->delete();
-        
-        \DB::table('institucion')->insert(array (
-            0 => 
-            array (
+
+        \DB::table('institucion')->insert([
+            0 => [
                 'nit' => '800123456-1',
                 'nombre_institucion' => 'Centro Educativo Infantil Los Naranjos',
                 'direccion_principal' => 'Calle 10 # 5-20, Bogotá',
@@ -29,9 +26,8 @@ class InstitucionTableSeeder extends Seeder
                 'registro_dane' => '111001000123',
                 'resolucion_aprobacion' => 'Res. 1234 de 2018',
                 'url_logo' => 'https://losnaranjos.edu.co/logo.png',
-            ),
-        ));
-        
-        
+            ],
+        ]);
+
     }
 }

@@ -11,6 +11,7 @@ class RolController extends Controller
     public function index(Request $request)
     {
         $roles = Rol::when($request->filled('search'), fn ($query) => $query->where('nombre_rol', 'like', '%'.$request->input('search').'%'))->get();
+
         return view('roles.index', compact('roles'));
     }
 
@@ -33,12 +34,14 @@ class RolController extends Controller
     public function show(string $id)
     {
         $rol = Rol::findOrFail($id);
+
         return view('roles.show', compact('rol'));
     }
 
     public function edit(string $id)
     {
         $rol = Rol::findOrFail($id);
+
         return view('roles.edit', compact('rol'));
     }
 

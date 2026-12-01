@@ -98,5 +98,4 @@ class FortifyServiceProvider extends ServiceProvider
             );
         });
     }
-
 }

@@ -4,7 +4,7 @@ namespace App\Models\Estudiante;
 
 use App\Models\Academico\Curso;
 use App\Models\Evaluacion\Calificacion;
-use App\Models\Usuarios\User;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;

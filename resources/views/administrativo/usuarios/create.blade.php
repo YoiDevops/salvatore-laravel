@@ -32,7 +32,7 @@
                     @csrf
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div x-show="role !== ''" x-cloak>
-                            <flux:input name="name" label="Usuario" placeholder="Ej. maria.gomez" required />
+                            <flux:input name="name" label="Usuario" placeholder="Ej. maria.gomez" maxlength="30" required />
                         </div>
                         <div x-show="role !== ''" x-cloak>
                             <flux:input name="email" type="email" label="Correo electrónico" placeholder="correo@institucion.edu.co" required />
@@ -49,8 +49,8 @@
                             </flux:select>
                         </div>
                         <div x-show="role !== ''" x-cloak class="sm:col-span-2">
-                            <flux:input name="password" type="password" label="Contraseña" placeholder="Mínimo 6 caracteres" required />
-                            <p class="mt-1.5 text-xs text-zinc-500">La contraseña debe tener al menos 6 caracteres.</p>
+                            <flux:input name="password" type="password" label="Contraseña" placeholder="Mínimo 8 caracteres" required />
+                            <p class="mt-1.5 text-xs text-zinc-500">La contraseña debe tener mínimo 8 caracteres, incluir letras y números.</p>
                         </div>
                     </div>
 

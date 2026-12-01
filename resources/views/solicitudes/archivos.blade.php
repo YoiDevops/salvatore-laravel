@@ -14,8 +14,8 @@
 
             <section class="border-b border-zinc-200 pb-5 dark:border-zinc-800">
                 <div class="mb-3">
-                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Importar archivo</h2>
-                    <p class="mt-1 text-xs text-zinc-500">Selecciona un archivo Excel o CSV para guardarlo en el sistema.</p>
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Archivos de respaldo</h2>
+                    <p class="mt-1 text-xs text-zinc-500">Selecciona un archivo Excel o CSV para respaldarlo. Estos archivos no se importan automáticamente.</p>
                 </div>
                 <form method="POST" action="{{ route('administrativo.solicitudes.archivos.store') }}" enctype="multipart/form-data" class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     @csrf
@@ -65,11 +65,13 @@
                     <p class="mb-2 text-xs text-zinc-500 lg:hidden dark:text-zinc-400">Desliza la tabla hacia los lados para ver todas las columnas.</p>
                     <div class="mt-4 overflow-x-auto" role="region" aria-label="Archivos cargados; desliza horizontalmente para ver más columnas" tabindex="0">
                         <table class="w-full text-left text-sm">
-                            <thead class="border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800"><tr><th class="p-3">Archivo</th><th class="p-3">Tamaño</th><th class="p-3">Acciones</th></tr></thead>
+                            <thead class="border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800"><tr><th class="p-3">Archivo</th><th class="p-3">Subido por</th><th class="p-3">Fecha</th><th class="p-3">Tamaño</th><th class="p-3">Acciones</th></tr></thead>
                             <tbody>
                                 @foreach ($archivos as $archivo)
                                     <tr class="border-b border-zinc-100 dark:border-zinc-800">
                                         <td class="p-3">{{ $archivo->nombre_original }}</td>
+                                        <td class="p-3">{{ $archivo->usuario?->name ?? 'Usuario eliminado' }}</td>
+                                        <td class="p-3">{{ $archivo->created_at?->format('d/m/Y H:i') ?? 'Sin fecha' }}</td>
                                         <td class="p-3">{{ number_format($archivo->tamano / 1024, 1) }} KB</td>
                                         <td class="p-3"><div class="flex flex-wrap gap-2"><a class="text-sm font-semibold text-[#9a761f] hover:underline" href="{{ route('administrativo.solicitudes.archivos.download', $archivo) }}" aria-label="Descargar {{ $archivo->nombre_original }}">Descargar</a><form method="POST" action="{{ route('administrativo.solicitudes.archivos.destroy', $archivo) }}">@csrf @method('DELETE')<button type="submit" aria-label="Eliminar {{ $archivo->nombre_original }}" class="text-sm font-semibold text-red-600 hover:underline">Eliminar</button></form></div></td>
                                     </tr>

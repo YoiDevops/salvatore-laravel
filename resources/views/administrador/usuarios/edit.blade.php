@@ -6,19 +6,19 @@
                 @csrf
                 @method('PUT')
 
-                <flux:input label="Nombre" name="name" value="{{ old('name', $usuario->name) }}" required />
+                <flux:input label="Nombre" name="name" value="{{ old('name', $usuario->name) }}" maxlength="30" required />
                 <flux:input label="Correo Electrónico" type="email" name="email" value="{{ old('email', $usuario->email) }}" required />
                 <flux:input label="Contraseña (dejar en blanco para no cambiar)" type="password" name="password" />
 
                 <flux:select label="Rol" name="role" required>
                     @foreach($roles as $rol)
-                        <option value="{{ $rol->nombre_rol }}" {{ old('role', $usuario->role ?? $usuario->nom_rol) == $rol->nombre_rol ? 'selected' : '' }}>{{ $rol->nombre_rol }}</option>
+                        <option value="{{ $rol->nombre_rol }}" {{ old('role', $usuario->effective_role) == $rol->nombre_rol ? 'selected' : '' }}>{{ $rol->nombre_rol }}</option>
                     @endforeach
                 </flux:select>
 
                 <flux:select label="Estado" name="status" required>
-                    <option value="Activo" {{ old('status', $usuario->status) == 'Activo' ? 'selected' : '' }}>Activo</option>
-                    <option value="Inactivo" {{ old('status', $usuario->status) == 'Inactivo' ? 'selected' : '' }}>Inactivo</option>
+                    <option value="Activo" {{ old('status', $usuario->effective_status) == 'Activo' ? 'selected' : '' }}>Activo</option>
+                    <option value="Inactivo" {{ old('status', $usuario->effective_status) == 'Inactivo' ? 'selected' : '' }}>Inactivo</option>
                 </flux:select>
 
                 <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

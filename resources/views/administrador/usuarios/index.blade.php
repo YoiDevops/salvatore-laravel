@@ -36,10 +36,10 @@
                                 <td class="p-3"><input type="checkbox" name="selected[]" value="{{ $usuario->id_users }}" aria-label="Seleccionar la cuenta de {{ $usuario->name }}"></td>
                                 <td class="p-3">{{ $usuario->name ?? 'N/D' }}</td>
                                 <td class="p-3">{{ $usuario->email }}</td>
-                                <td class="p-3">{{ $usuario->role }}</td>
+                                <td class="p-3">{{ $usuario->effective_role }}</td>
                                 <td class="p-3">
-                                    <span class="px-2 py-1 text-xs rounded {{ $usuario->status == 'Activo' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700' }}">
-                                        {{ $usuario->status ?? 'Activo' }}
+                                    <span class="px-2 py-1 text-xs rounded {{ $usuario->effective_status == 'Activo' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700' }}">
+                                        {{ $usuario->effective_status }}
                                     </span>
                                 </td>
                                 <td class="p-3">

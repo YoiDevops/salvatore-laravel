@@ -1,11 +1,11 @@
 <?php
 require '../conexion.php';
 
-$where = "";
+$where = '';
 
-if(isset($_POST['dato']) && !empty(trim($_POST['dato']))){
+if (isset($_POST['dato']) && ! empty(trim($_POST['dato']))) {
     $valor = $mysqli->real_escape_string($_POST['dato']);
-    $where = "WHERE nombre_asignatura LIKE '%$valor%'"; 
+    $where = "WHERE nombre_asignatura LIKE '%$valor%'";
 }
 
 $sql = "SELECT id_asignatura, id_area, nombre_asignatura, intensidad_horaria, porcentaje_area, descripcion
@@ -71,7 +71,7 @@ $resultado = $mysqli->query($sql);
                         </tr>
                     </thead>
                     <tbody>
-                    <?php while($fila = $resultado->fetch_assoc()){ ?>
+                    <?php while ($fila = $resultado->fetch_assoc()) { ?>
                         <tr>
                             <td>
                                 <input type="radio" name="id" value="<?php echo $fila['id_asignatura']; ?>" required>

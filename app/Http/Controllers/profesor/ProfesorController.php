@@ -4,7 +4,7 @@ namespace App\Http\Controllers\profesor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Profesor\Profesor;
-use App\Models\Usuarios\User;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -28,6 +28,7 @@ class ProfesorController extends Controller
         }
 
         $profesores = $query->get();
+
         return view('profesores.index', compact('profesores'));
     }
 
@@ -84,12 +85,14 @@ class ProfesorController extends Controller
     public function show(string $id)
     {
         $profesor = Profesor::with('usuario')->findOrFail($id);
+
         return view('profesores.show', compact('profesor'));
     }
 
     public function edit(string $id)
     {
         $profesor = Profesor::findOrFail($id);
+
         return view('profesores.edit', compact('profesor'));
     }
 
@@ -99,7 +102,7 @@ class ProfesorController extends Controller
 
         $validated = $request->validate([
             'tipo_documento' => 'required|in:CC,CE,PASAPORTE,PPT',
-            'documento_profesor' => 'required|string|max:20|unique:profesor,documento_profesor,' . $id . ',id_profesor',
+            'documento_profesor' => 'required|string|max:20|unique:profesor,documento_profesor,'.$id.',id_profesor',
             'nombres_profesor' => 'required|string|max:50',
             'apellidos_profesor' => 'required|string|max:50',
             'telefono_profesor' => 'nullable|string|max:20',

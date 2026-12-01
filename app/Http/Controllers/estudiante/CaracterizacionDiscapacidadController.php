@@ -16,6 +16,7 @@ class CaracterizacionDiscapacidadController extends Controller
                 ->orWhere('diagnostico', 'like', "%{$search}%")
                 ->orWhere('grado_atencion', 'like', "%{$search}%");
         })->when($request->filled('filter'), fn ($query) => $query->where('grado_discapacidad', $request->input('filter')))->get();
+
         return view('caracterizaciones.index', compact('caracterizaciones'));
     }
 
@@ -42,12 +43,14 @@ class CaracterizacionDiscapacidadController extends Controller
     public function show(string $id)
     {
         $caracterizacion = CaracterizacionDiscapacidad::with('estudiantes')->findOrFail($id);
+
         return view('caracterizaciones.show', compact('caracterizacion'));
     }
 
     public function edit(string $id)
     {
         $caracterizacion = CaracterizacionDiscapacidad::findOrFail($id);
+
         return view('caracterizaciones.edit', compact('caracterizacion'));
     }
 

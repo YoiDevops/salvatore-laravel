@@ -1,4 +1,4 @@
-@php($estado = $usuario->status ?? $usuario->estado ?? 'Sin estado')
+@php($estado = $usuario->effective_status)
 
 <x-layouts::app.sidebar title="Detalle de cuenta">
     <flux:main>

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use Livewire\Livewire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class FormularioCorreoTest extends TestCase

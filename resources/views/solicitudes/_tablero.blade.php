@@ -149,7 +149,7 @@
                             <dt class="text-xs text-zinc-500">Cuenta de acceso</dt>
                             <dd class="mt-1 break-words text-sm">
                                 @if ($s->usuario)
-                                    {{ $s->usuario->email }} · {{ $s->usuario->effective_role }} · {{ $s->usuario->status ?? $s->usuario->estado }}
+                                    {{ $s->usuario->email }} · {{ $s->usuario->effective_role }} · {{ $s->usuario->effective_status }}
                                 @else
                                     Se creará al aprobar la solicitud.
                                 @endif
@@ -173,6 +173,13 @@
                             @method('PATCH')
                             <input type="hidden" name="estado" value="denegado">
                             <button type="submit" aria-label="Denegar la solicitud de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }}" class="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Denegar</button>
+                        </form>
+                    @endif
+                    @if ($s->estado === 'denegado')
+                        <form method="POST" action="{{ route('administrativo.solicitudes.reabrir', $s) }}" data-confirm-title="Reabrir solicitud" data-confirm-message="La solicitud volverá a quedar en espera." data-confirm-label="Reabrir">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30">Reabrir</button>
                         </form>
                     @endif
                     <button type="button" aria-label="Cerrar los detalles de la solicitud" class="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800" onclick="document.getElementById('{{ $modalId }}').close()">Cerrar</button>

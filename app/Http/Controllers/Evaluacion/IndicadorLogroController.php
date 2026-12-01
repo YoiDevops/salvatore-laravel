@@ -48,6 +48,7 @@ class IndicadorLogroController extends Controller
         $asignaturas = Asignatura::all();
         $periodos = Periodo::all();
         $escalas = EscalaValoracion::all();
+
         return view('indicadores.create', compact('asignaturas', 'periodos', 'escalas'));
     }
 
@@ -70,6 +71,7 @@ class IndicadorLogroController extends Controller
     public function show(string $id)
     {
         $indicador = IndicadorLogro::with('asignatura', 'periodo', 'escalaValoracion')->findOrFail($id);
+
         return view('indicadores.show', compact('indicador'));
     }
 
@@ -79,6 +81,7 @@ class IndicadorLogroController extends Controller
         $asignaturas = Asignatura::all();
         $periodos = Periodo::all();
         $escalas = EscalaValoracion::all();
+
         return view('indicadores.edit', compact('indicador', 'asignaturas', 'periodos', 'escalas'));
     }
 

@@ -8,7 +8,7 @@ use App\Models\Academico\Grado;
 use App\Models\Estudiante\Acudiente;
 use App\Models\Estudiante\CaracterizacionDiscapacidad;
 use App\Models\Estudiante\Estudiante;
-use App\Models\Usuarios\User;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -55,6 +55,7 @@ class EstudianteController extends Controller
     {
         $cursos = Curso::with('grado')->get();
         $acudientes = Acudiente::all();
+
         return view('estudiantes.create', compact('cursos', 'acudientes'));
     }
 
@@ -134,6 +135,7 @@ class EstudianteController extends Controller
     public function show(string $id)
     {
         $estudiante = Estudiante::with('usuario', 'curso', 'acudiente', 'caracterizacion')->findOrFail($id);
+
         return view('estudiantes.show', compact('estudiante'));
     }
 
@@ -142,6 +144,7 @@ class EstudianteController extends Controller
         $estudiante = Estudiante::with('caracterizacion')->findOrFail($id);
         $cursos = Curso::with('grado')->get();
         $acudientes = Acudiente::all();
+
         return view('estudiantes.edit', compact('estudiante', 'cursos', 'acudientes'));
     }
 
@@ -153,7 +156,7 @@ class EstudianteController extends Controller
             'id_curso' => 'required|integer|exists:curso,id_curso',
             'id_acudiente' => 'required|integer|exists:acudiente,id_acudiente',
             'tipo_documento' => 'required|in:RC,TI,CC,CE,PASAPORTE,PPT',
-            'documento_identidad' => 'required|string|max:20|unique:estudiante,documento_identidad,' . $id . ',id_estudiante',
+            'documento_identidad' => 'required|string|max:20|unique:estudiante,documento_identidad,'.$id.',id_estudiante',
             'nombres_estudiante' => 'required|string|max:50',
             'apellidos_estudiante' => 'required|string|max:50',
             'fecha_nacimiento' => 'required|date',

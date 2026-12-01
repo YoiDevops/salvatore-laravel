@@ -10,9 +10,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Curso extends Model
 {
     protected $table = 'curso';
+
     protected $primaryKey = 'id_curso';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -21,7 +25,7 @@ class Curso extends Model
         'nombre_curso',
         'cupo_maximo',
         'jornada',
-        'ano_lectivo', 
+        'ano_lectivo',
     ];
 
     public function sede()

@@ -15,12 +15,12 @@ return new class extends Migration
 
         Schema::create('acudiente', function (Blueprint $table) {
             $table->increments('id_acudiente');
-            $table->enum('tipo_documento', ["CC","TI","CE","PASAPORTE","PEP","PPT"]);
+            $table->enum('tipo_documento', ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT']);
             $table->string('documento_identidad', 20)->unique();
             $table->string('nombres_acudiente', 50);
             $table->string('apellidos_acudiente', 50);
             $table->date('fecha_nacimiento')->nullable();
-            $table->enum('genero', ["Masculino","Femenino","Otro"]);
+            $table->enum('genero', ['Masculino', 'Femenino', 'Otro']);
             $table->string('parentesco_estudiante', 30);
             $table->string('direccion_residencia', 150)->nullable();
             $table->string('telefono_acudiente', 20)->nullable();

@@ -32,7 +32,7 @@ class SecurityTest extends TestCase
     public function test_security_settings_page_can_be_rendered(): void
     {
         $this->withoutExceptionHandling();
-        
+
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
@@ -98,14 +98,14 @@ class SecurityTest extends TestCase
 
         $response = Livewire::test('pages::settings.security')
             ->set('current_password', 'password')
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
+            ->set('password', 'new-password1')
+            ->set('password_confirmation', 'new-password1')
             ->call('updatePassword');
 
         $response->assertHasNoErrors();
 
         $this->assertTrue(
-            Hash::check('new-password', $user->refresh()->password)
+            Hash::check('new-password1', $user->refresh()->password)
         );
     }
 

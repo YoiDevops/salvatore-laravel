@@ -1,9 +1,9 @@
 <?php
 require '../conexion.php';
 
-$where = "";
+$where = '';
 
-if(isset($_POST['dato']) && !empty(trim($_POST['dato']))){
+if (isset($_POST['dato']) && ! empty(trim($_POST['dato']))) {
     $valor = $mysqli->real_escape_string($_POST['dato']);
     $where = "WHERE nombre_rol LIKE '%$valor%'"; // Corregido: se busca por nombre_rol
 }
@@ -67,7 +67,7 @@ $resultado = $mysqli->query($sql);
                         </tr>
                     </thead>
                     <tbody>
-                    <?php while($fila = $resultado->fetch_assoc()){ ?>
+                    <?php while ($fila = $resultado->fetch_assoc()) { ?>
                         <tr>
                             <td>
                                 <input type="radio" name="id" value="<?php echo $fila['id_rol']; ?>" required>

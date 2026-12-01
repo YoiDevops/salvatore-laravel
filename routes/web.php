@@ -54,8 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:Estudiante')
         ->name('estudiante.dashboard');
 
-    Route::middleware('role:Administrador,Administrativo')->prefix('administrador')->group(function () {
-        Route::resource('acudientes', AcudienteController::class);
+    Route::middleware('role:Administrador')->prefix('administrador')->group(function () {
         Route::resource('areas', AreaController::class);
         Route::resource('asignaturas', AsignaturaController::class);
         Route::resource('caracterizaciones', CaracterizacionDiscapacidadController::class);
@@ -64,15 +63,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('escalas', EscalaValoracionController::class);
         Route::resource('periodos', PeriodoController::class);
         Route::resource('indicadores', IndicadorLogroController::class);
-
         Route::resource('sedes', SedeController::class);
         Route::resource('roles', RolController::class);
-
         Route::resource('usuarios', UserController::class);
         Route::put('usuarios/{id}/password', [UserController::class, 'updatePassword'])->name('usuarios.updatePassword');
-    });
-
-    Route::middleware('role:Administrador')->prefix('administrador')->group(function () {
         Route::resource('cargas', CargaController::class);
     });
 
@@ -86,6 +80,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('usuarios', AdministrativoUsuarioController::class);
         Route::get('solicitudes', [SolicitudController::class, 'index'])->name('solicitudes.index');
         Route::patch('solicitudes/{solicitud}/estado', [SolicitudController::class, 'updateStatus'])->name('solicitudes.estado');
+        Route::patch('solicitudes/{solicitud}/reabrir', [SolicitudController::class, 'reopen'])->name('solicitudes.reabrir');
         Route::get('solicitudes/exportar-estudiantes', [SolicitudController::class, 'exportStudents'])->name('solicitudes.export');
         Route::get('archivos-excel', [SolicitudController::class, 'files'])->name('archivos-excel.index');
         Route::post('solicitudes/archivos', [SolicitudController::class, 'upload'])->name('solicitudes.archivos.store');

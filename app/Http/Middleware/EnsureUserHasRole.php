@@ -20,6 +20,14 @@ class EnsureUserHasRole
         $rol = $user ? strtolower($user->effective_role) : null;
         $rolesPermitidos = array_map('strtolower', $roles);
 
+        if ($user && ! $user->isActive()) {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Tu cuenta está inactiva. Inicia sesión nuevamente o solicita apoyo a la institución.');
+        }
+
         if (! $rol || ! in_array($rol, $rolesPermitidos, true)) {
             abort(403, 'No tienes permiso para acceder a esta sección.');
         }

@@ -76,12 +76,7 @@ class PortalAuthenticator
 
     private function isActive(User $user): bool
     {
-        $status = trim((string) $user->getRawOriginal('status'));
-        if ($status === '') {
-            $status = trim((string) $user->getRawOriginal('estado'));
-        }
-
-        return $status === '' || strtolower($status) === 'activo';
+        return $user->isActive();
     }
 
     private function passwordIsValid(User $user, string $password): bool
@@ -91,14 +86,7 @@ class PortalAuthenticator
         try {
             return Hash::check($password, $storedPassword);
         } catch (\RuntimeException) {
-            $valid = password_verify($password, $storedPassword)
-                || hash_equals($storedPassword, $password);
-
-            if ($valid) {
-                $user->forceFill(['password' => Hash::make($password)])->save();
-            }
-
-            return $valid;
+            return false;
         }
     }
 }

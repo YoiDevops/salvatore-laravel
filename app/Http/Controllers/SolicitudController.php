@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Mail\SolicitudAprobada;
 use App\Models\Academico\Curso;
 use App\Models\ArchivoExcel;
+use App\Models\Auditoria;
 use App\Models\Estudiante\Acudiente;
 use App\Models\Estudiante\CaracterizacionDiscapacidad;
 use App\Models\Estudiante\Estudiante;
 use App\Models\Solicitud;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +62,7 @@ class SolicitudController extends Controller
 
             if ($estado === Solicitud::ESTADO_DENEGADO) {
                 $solicitud->update(['estado' => $estado]);
+                Auditoria::registrar('denegar', 'solicitud', $solicitud->id_solicitud, []);
 
                 return ['atendida' => false, 'denegada' => true];
             }
@@ -126,18 +129,19 @@ class SolicitudController extends Controller
                 }
             }
 
-            $contrasenaTemporal = Str::random(20);
+            $contrasenaTemporal = null;
+            $cuentaExistente = (bool) $usuario;
 
             if ($usuario) {
                 $usuario->forceFill([
                     'email' => $correo,
-                    'password' => Hash::make($contrasenaTemporal),
                     'role' => $rolCuenta,
                     'status' => 'Activo',
                     'nom_rol' => $rolCuenta,
                     'estado' => 'Activo',
                 ])->save();
             } else {
+                $contrasenaTemporal = Str::random(20);
                 $usuario = User::create([
                     'name' => $this->nombreUsuario($solicitud),
                     'email' => $correo,
@@ -163,6 +167,7 @@ class SolicitudController extends Controller
                 'usuario' => $usuario,
                 'curso' => $curso,
                 'contrasena_temporal' => $contrasenaTemporal,
+                'cuenta_existente' => $cuentaExistente,
             ];
         });
 
@@ -172,6 +177,15 @@ class SolicitudController extends Controller
 
         if ($resultado['denegada']) {
             return back()->with('success', 'La solicitud se marcó como denegada. No se creó ninguna cuenta.');
+        }
+
+        Auditoria::registrar('aprobar', 'solicitud', $resultado['solicitud']->id_solicitud, [
+            'cuenta_existente' => $resultado['cuenta_existente'],
+            'curso' => $resultado['curso']->nombre_curso,
+        ]);
+
+        if ($resultado['cuenta_existente']) {
+            return back()->with('warning', 'La solicitud fue aprobada y la cuenta ya existía. No se cambió la contraseña; el usuario puede usar la recuperación de contraseña.');
         }
 
         try {
@@ -283,6 +297,30 @@ class SolicitudController extends Controller
                 'id_acudiente' => $acudiente->id_acudiente,
             ]);
 
+            if (mb_strtolower(trim((string) $solicitud->estudiante_tiene_discapacidad)) === 'si') {
+                $datosCaracterizacion = [
+                    'tipo_discapacidad' => $solicitud->estudiante_tipo_discapacidad,
+                    'diagnostico' => $solicitud->estudiante_diagnostico_discapacidad,
+                    'grado_discapacidad' => $solicitud->estudiante_grado_discapacidad,
+                    'permanencia' => $solicitud->estudiante_permanencia_discapacidad,
+                    'grado_atencion' => $solicitud->estudiante_grado_atencion,
+                ];
+                validator($datosCaracterizacion, [
+                    'tipo_discapacidad' => ['required', 'string', 'max:60'],
+                    'diagnostico' => ['required', 'string', 'max:150'],
+                    'grado_discapacidad' => ['required', Rule::in(['Leve', 'Moderada', 'Severa'])],
+                    'permanencia' => ['required', Rule::in(['Temporal', 'Permanente'])],
+                    'grado_atencion' => ['required', 'string', 'max:80'],
+                ])->validate();
+
+                if ($estudiante->id_caracterizacion) {
+                    CaracterizacionDiscapacidad::whereKey($estudiante->id_caracterizacion)->update($datosCaracterizacion);
+                } else {
+                    $caracterizacion = CaracterizacionDiscapacidad::create($datosCaracterizacion);
+                    $estudiante->update(['id_caracterizacion' => $caracterizacion->id_caracterizacion]);
+                }
+            }
+
             return;
         }
 
@@ -327,7 +365,7 @@ class SolicitudController extends Controller
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, Curso>
+     * @return Collection<int, Curso>
      */
     private function cursosDisponibles()
     {
@@ -380,34 +418,53 @@ class SolicitudController extends Controller
     {
         $estado = $request?->query('estado', 'todos') ?? 'todos';
         abort_unless(in_array($estado, ['todos', ...Solicitud::ESTADOS], true), 422);
+        $isAdministrador = strtolower((string) auth()->user()?->effective_role) === 'administrador';
 
-        $columns = ['id_solicitud', 'estudiante_tipo_documento', 'estudiante_numero_documento', 'estudiante_nombres', 'estudiante_apellidos', 'estudiante_fecha_nacimiento', 'estudiante_genero', 'estudiante_tipo_sangre', 'estudiante_lugar_nacimiento', 'estudiante_eps', 'estudiante_estado', 'estudiante_tiene_discapacidad', 'estudiante_tipo_discapacidad', 'estudiante_diagnostico_discapacidad', 'estudiante_grado_discapacidad', 'estudiante_permanencia_discapacidad', 'estudiante_grado_atencion', 'usuario', 'estado'];
+        $columns = ['id_solicitud', 'estudiante_tipo_documento', 'estudiante_numero_documento', 'estudiante_nombres', 'estudiante_apellidos', 'estudiante_fecha_nacimiento', 'estudiante_genero', 'estudiante_tipo_sangre', 'estudiante_lugar_nacimiento', 'estudiante_eps', 'estudiante_estado', 'estudiante_tiene_discapacidad'];
+        if ($isAdministrador) {
+            $columns = [...$columns, 'estudiante_tipo_discapacidad', 'estudiante_diagnostico_discapacidad', 'estudiante_grado_discapacidad', 'estudiante_permanencia_discapacidad', 'estudiante_grado_atencion'];
+        }
+        $columns = [...$columns, 'usuario', 'estado'];
         $disabilityColumns = ['estudiante_tipo_discapacidad', 'estudiante_diagnostico_discapacidad', 'estudiante_grado_discapacidad', 'estudiante_permanencia_discapacidad', 'estudiante_grado_atencion'];
-        $labels = ['ID solicitud', 'Tipo documento', 'Documento', 'Nombres', 'Apellidos', 'Fecha nacimiento', 'Género', 'Sangre', 'Lugar nacimiento', 'EPS', 'Estado', 'Discapacidad', 'Tipo discapacidad', 'Diagnóstico', 'Grado', 'Permanencia', 'Atención', 'Usuario'];
+        $labels = ['ID solicitud', 'Tipo documento', 'Documento', 'Nombres', 'Apellidos', 'Fecha nacimiento', 'Género', 'Sangre', 'Lugar nacimiento', 'EPS', 'Estado', 'Discapacidad'];
+        if ($isAdministrador) {
+            $labels = [...$labels, 'Tipo discapacidad', 'Diagnóstico', 'Grado', 'Permanencia', 'Atención'];
+        }
+        $labels[] = 'Usuario';
+        $sanitize = function (string $value): string {
+            if ($value !== '' && str_contains("=+-@\t\r", $value[0])) {
+                return "'".$value;
+            }
+
+            return $value;
+        };
 
         $labels[] = 'Estado solicitud';
         $filename = $estado === 'todos' ? 'todas-las-solicitudes.csv' : 'solicitudes-'.$estado.'.csv';
+        Auditoria::registrar('exportar', 'solicitudes', null, ['estado' => $estado]);
 
-        return response()->streamDownload(function () use ($columns, $disabilityColumns, $labels, $estado): void {
+        return response()->streamDownload(function () use ($columns, $disabilityColumns, $labels, $estado, $sanitize): void {
             $out = fopen('php://output', 'wb');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $labels, ';');
+            fputcsv($out, array_map($sanitize, $labels), ';');
             Solicitud::query()
                 ->with('usuario')
                 ->when($estado !== 'todos', fn ($query) => $query->where('estado', $estado))
                 ->orderBy('id_solicitud')
-                ->chunk(250, function ($rows) use ($out, $columns, $disabilityColumns): void {
+                ->chunk(250, function ($rows) use ($out, $columns, $disabilityColumns, $sanitize): void {
                     foreach ($rows as $row) {
                         $hasNoDisability = strcasecmp(trim((string) $row->estudiante_tiene_discapacidad), 'No') === 0;
 
-                        fputcsv($out, array_map(function (string $column) use ($row, $disabilityColumns, $hasNoDisability): string {
+                        fputcsv($out, array_map(function (string $column) use ($row, $disabilityColumns, $hasNoDisability, $sanitize): string {
                             if ($hasNoDisability && in_array($column, $disabilityColumns, true)) {
                                 return 'No aplica';
                             }
 
-                            return $column === 'usuario'
+                            $value = $column === 'usuario'
                                 ? (string) ($row->usuario?->email ?? '')
                                 : (string) ($row->{$column} ?? '');
+
+                            return $sanitize($value);
                         }, $columns), ';');
                     }
                 });
@@ -421,18 +478,40 @@ class SolicitudController extends Controller
         abort_unless(in_array($estado, ['todos', ...Solicitud::ESTADOS], true), 422);
 
         return view('solicitudes.archivos', [
-            'archivos' => ArchivoExcel::latest()->get(),
+            'archivos' => ArchivoExcel::with('usuario')->latest()->get(),
             'solicitudes' => $this->solicitudesPorEstado($estado)->withQueryString(),
             'estadoFiltro' => $estado,
             'cursos' => $this->cursosDisponibles(),
         ]);
     }
 
+    public function reopen(Solicitud $solicitud)
+    {
+        $resultado = DB::transaction(function () use ($solicitud): bool {
+            $solicitud = Solicitud::query()->lockForUpdate()->findOrFail($solicitud->getKey());
+            if ($solicitud->estado !== Solicitud::ESTADO_DENEGADO) {
+                return false;
+            }
+            $solicitud->update(['estado' => Solicitud::ESTADO_EN_ESPERA]);
+
+            return true;
+        });
+
+        if (! $resultado) {
+            return back()->with('warning', 'Solo las solicitudes denegadas pueden reabrirse.');
+        }
+
+        Auditoria::registrar('reabrir', 'solicitud', $solicitud->id_solicitud, []);
+
+        return back()->with('success', 'La solicitud volvió a quedar en espera.');
+    }
+
     public function upload(Request $request)
     {
         $file = $request->validate(['archivo' => 'required|file|mimes:xls,xlsx,csv|max:20480'])['archivo'];
         $path = $file->store('solicitudes/excel');
-        ArchivoExcel::create(['nombre_original' => $file->getClientOriginalName(), 'ruta' => $path, 'mime_type' => $file->getClientMimeType(), 'tamano' => $file->getSize(), 'id_usuario' => auth()->id()]);
+        $archivo = ArchivoExcel::create(['nombre_original' => $file->getClientOriginalName(), 'ruta' => $path, 'mime_type' => $file->getClientMimeType(), 'tamano' => $file->getSize(), 'id_usuario' => auth()->id()]);
+        Auditoria::registrar('subir', 'archivo_excel', $archivo->id_archivo_excel, ['nombre' => $archivo->nombre_original]);
 
         return back()->with('success', 'Archivo guardado correctamente.');
     }
@@ -440,6 +519,7 @@ class SolicitudController extends Controller
     public function downloadFile(ArchivoExcel $archivo)
     {
         abort_unless(Storage::exists($archivo->ruta), 404);
+        Auditoria::registrar('descargar', 'archivo_excel', $archivo->id_archivo_excel, ['nombre' => $archivo->nombre_original]);
 
         return Storage::download($archivo->ruta, $archivo->nombre_original);
     }
@@ -448,6 +528,7 @@ class SolicitudController extends Controller
     {
         Storage::delete($archivo->ruta);
         $archivo->delete();
+        Auditoria::registrar('eliminar', 'archivo_excel', $archivo->id_archivo_excel, ['nombre' => $archivo->nombre_original]);
 
         return back()->with('success', 'Archivo eliminado correctamente.');
     }

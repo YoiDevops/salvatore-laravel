@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\profesor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Academico\Area;
 use App\Models\Academico\Asignatura;
 use App\Models\Academico\Curso;
 use App\Models\Academico\Grado;
@@ -127,7 +128,7 @@ class PanelController extends Controller
         }
 
         $asignaturas = $query->get();
-        $areas = \App\Models\Academico\Area::orderBy('nombre_area')->get(['id_area', 'nombre_area']);
+        $areas = Area::orderBy('nombre_area')->get(['id_area', 'nombre_area']);
 
         return view('profesor.asignaturas.index', compact('asignaturas', 'areas'));
     }

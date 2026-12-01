@@ -208,7 +208,7 @@ class SolicitudApprovalTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_approval_reuses_existing_student_account_and_sends_a_new_temporary_password(): void
+    public function test_approval_reuses_existing_student_account_without_changing_password(): void
     {
         Mail::fake();
         $administrator = User::factory()->admin()->create();
@@ -227,16 +227,12 @@ class SolicitudApprovalTest extends TestCase
         );
 
         $response->assertRedirect();
-        $response->assertSessionHas('success');
-        $this->assertNotSame($passwordOriginal, $usuario->fresh()->password);
+        $response->assertSessionHas('warning');
+        $this->assertSame($passwordOriginal, $usuario->fresh()->password);
         $this->assertSame('Activo', $usuario->fresh()->status);
         $this->assertSame($usuario->id_users, $solicitud->fresh()->id_usuario);
 
-        Mail::assertSent(SolicitudAprobada::class, function (SolicitudAprobada $mail) use ($usuario): bool {
-            return $mail->hasTo('acudiente@example.test')
-                && $mail->contrasenaTemporal !== ''
-                && Hash::check($mail->contrasenaTemporal, $usuario->fresh()->password);
-        });
+        Mail::assertNothingSent();
     }
 
     public function test_approval_does_not_overwrite_an_account_with_another_role(): void

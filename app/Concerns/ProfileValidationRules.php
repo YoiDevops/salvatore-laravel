@@ -2,7 +2,7 @@
 
 namespace App\Concerns;
 
-use App\Models\Usuarios\User;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +28,7 @@ trait ProfileValidationRules
      */
     protected function nameRules(): array
     {
-        return ['required', 'string', 'max:255'];
+        return ['required', 'string', 'max:30', 'unique:users,name'];
     }
 
     /**

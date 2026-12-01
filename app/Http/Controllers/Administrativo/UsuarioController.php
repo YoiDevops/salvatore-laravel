@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Administrativo;
 
+use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\Academico\Curso;
+use App\Models\Auditoria;
 use App\Models\Estudiante\Acudiente;
 use App\Models\Estudiante\CaracterizacionDiscapacidad;
 use App\Models\Estudiante\Estudiante;
@@ -16,9 +18,11 @@ use Illuminate\Validation\Rule;
 
 class UsuarioController extends Controller
 {
+    use PasswordValidationRules;
+
     public function index(Request $request)
     {
-        $query = $this->managedAccountsQuery();
+        $query = User::managedAccounts();
         if ($search = $request->input('search')) {
             $query->where(fn ($query) => $query->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%"));
@@ -40,9 +44,9 @@ class UsuarioController extends Controller
     public function store(Request $request)
     {
         $rules = [
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:30|unique:users,name',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:6',
+            'password' => $this->passwordRules(),
             'role' => ['required', Rule::in(['Profesor', 'Estudiante'])],
             'status' => ['required', Rule::in(['Activo', 'Inactivo'])],
         ];
@@ -83,7 +87,7 @@ class UsuarioController extends Controller
                 'grado_atencion' => 'nullable|string|max:80',
 
                 'acudiente_tipo_documento' => ['required', Rule::in(['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT'])],
-                'acudiente_numero_documento' => 'required|string|max:20|unique:acudiente,documento_identidad',
+                'acudiente_numero_documento' => 'required|string|max:20',
                 'acudiente_nombres' => 'required|string|max:50',
                 'acudiente_apellidos' => 'required|string|max:50',
                 'acudiente_fecha_nacimiento' => 'required|date|before_or_equal:'.now()->subYears(18)->format('Y-m-d').'|after_or_equal:'.now()->subYears(150)->format('Y-m-d'),
@@ -99,7 +103,8 @@ class UsuarioController extends Controller
 
         $validated = $request->validate($rules);
 
-        DB::transaction(function () use ($validated) {
+        $usuario = null;
+        DB::transaction(function () use ($validated, &$usuario) {
             $usuario = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -115,9 +120,10 @@ class UsuarioController extends Controller
                     return;
                 }
 
-                $acudiente = Acudiente::create([
-                    'tipo_documento' => $validated['acudiente_tipo_documento'],
+                $acudiente = Acudiente::firstOrCreate([
                     'documento_identidad' => $validated['acudiente_numero_documento'],
+                ], [
+                    'tipo_documento' => $validated['acudiente_tipo_documento'],
                     'nombres_acudiente' => $validated['acudiente_nombres'],
                     'apellidos_acudiente' => $validated['acudiente_apellidos'],
                     'fecha_nacimiento' => $validated['acudiente_fecha_nacimiento'],
@@ -176,61 +182,97 @@ class UsuarioController extends Controller
                 'estado_profesor' => $validated['estado_profesor'] ?? $validated['status'],
             ]);
         });
+        Auditoria::registrar('crear', 'usuario', $usuario->id_users, ['role' => $usuario->effective_role]);
 
         return redirect()->route('administrativo.usuarios.index')->with('success', 'Cuenta creada correctamente.');
     }
 
     public function show(User $usuario)
     {
-        abort_unless($this->isManagedAccount($usuario), 404);
+        abort_unless($usuario->isManagedAccount(), 404);
 
         return view('administrativo.usuarios.show', compact('usuario'));
     }
 
     public function edit(User $usuario)
     {
-        abort_unless($this->isManagedAccount($usuario), 404);
+        abort_unless($usuario->isManagedAccount(), 404);
 
         return view('administrativo.usuarios.edit', compact('usuario'));
     }
 
     public function update(Request $request, User $usuario)
     {
-        abort_unless($this->isManagedAccount($usuario), 404);
+        abort_unless($usuario->isManagedAccount(), 404);
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:30', Rule::unique('users', 'name')->ignore($usuario->id_users, 'id_users')],
             'email' => 'required|email|max:255|unique:users,email,'.$usuario->id_users.',id_users',
-            'role' => ['required', Rule::in(['Profesor', 'Estudiante'])],
+            'password' => $this->nullablePasswordRules(),
             'status' => ['required', Rule::in(['Activo', 'Inactivo'])],
         ]);
-        $usuario->update([
-            ...$validated,
-            'nom_rol' => $validated['role'],
-            'estado' => $validated['status'],
-            ...($request->filled('password') ? ['password' => Hash::make($request->input('password'))] : []),
-        ]);
+        DB::transaction(function () use ($usuario, $validated, $request): void {
+            $data = [
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'status' => $validated['status'],
+                'estado' => $validated['status'],
+            ];
+            if ($request->filled('password')) {
+                $data['password'] = Hash::make($validated['password']);
+                Auditoria::registrar('cambio_contrasena', 'usuario', $usuario->id_users, []);
+            }
+            $usuario->update($data);
+
+            if ($usuario->profesor) {
+                if ($validated['status'] === 'Inactivo') {
+                    $usuario->profesor->update(['estado_profesor' => 'Inactivo']);
+                } elseif (! in_array($usuario->profesor->estado_profesor, ['Retirado', 'Graduado', 'Licencia'], true)
+                    && $usuario->profesor->estado_profesor === 'Inactivo') {
+                    $usuario->profesor->update(['estado_profesor' => 'Activo']);
+                }
+            }
+            if ($usuario->estudiante) {
+                if ($validated['status'] === 'Inactivo') {
+                    $usuario->estudiante->update(['estado_estudiante' => 'Suspendido']);
+                } elseif (! in_array($usuario->estudiante->estado_estudiante, ['Retirado', 'Graduado', 'Licencia'], true)
+                    && $usuario->estudiante->estado_estudiante === 'Suspendido') {
+                    $usuario->estudiante->update(['estado_estudiante' => 'Activo']);
+                }
+            }
+        });
+        Auditoria::registrar('actualizar', 'usuario', $usuario->id_users, ['estado' => $validated['status']]);
 
         return redirect()->route('administrativo.usuarios.index')->with('success', 'Cuenta actualizada correctamente.');
     }
 
     public function destroy(User $usuario)
     {
-        abort_unless($this->isManagedAccount($usuario), 404);
-        $usuario->delete();
+        abort_unless($usuario->isManagedAccount(), 404);
+        if ($usuario->estudiante?->calificaciones()->exists()) {
+            return back()->with('error', 'No se puede eliminar la cuenta porque el estudiante tiene calificaciones. Inactiva la cuenta en su lugar.');
+        }
+        if ($usuario->profesor?->cargas()->exists()) {
+            return back()->with('error', 'No se puede eliminar la cuenta porque el profesor tiene cargas académicas. Inactiva la cuenta en su lugar.');
+        }
+        DB::transaction(function () use ($usuario): void {
+            $estudiante = $usuario->estudiante()->first();
+            $profesor = $usuario->profesor()->first();
+            if ($estudiante) {
+                $idAcudiente = $estudiante->id_acudiente;
+                $idCaracterizacion = $estudiante->id_caracterizacion;
+                $estudiante->delete();
+                if ($idAcudiente && ! Estudiante::where('id_acudiente', $idAcudiente)->exists()) {
+                    Acudiente::whereKey($idAcudiente)->delete();
+                }
+                if ($idCaracterizacion && ! CaracterizacionDiscapacidad::whereKey($idCaracterizacion)->whereHas('estudiantes')->exists()) {
+                    CaracterizacionDiscapacidad::whereKey($idCaracterizacion)->delete();
+                }
+            }
+            $profesor?->delete();
+            $usuario->delete();
+        });
+        Auditoria::registrar('eliminar', 'usuario', $usuario->id_users, []);
 
         return redirect()->route('administrativo.usuarios.index')->with('success', 'Cuenta eliminada correctamente.');
-    }
-
-    private function managedAccountsQuery()
-    {
-        return User::query()->where(function ($query) {
-            $query->whereRaw("LOWER(TRIM(COALESCE(role, ''))) IN (?, ?)", ['profesor', 'estudiante'])
-                ->orWhereRaw("LOWER(TRIM(COALESCE(nom_rol, ''))) IN (?, ?)", ['profesor', 'estudiante']);
-        });
-    }
-
-    private function isManagedAccount(User $usuario): bool
-    {
-        return in_array(strtolower(trim($usuario->effective_role)), ['profesor', 'estudiante'], true);
     }
 }

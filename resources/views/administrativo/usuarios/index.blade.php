@@ -1,5 +1,5 @@
 @php
-    $activosEnPagina = $usuarios->getCollection()->filter(fn ($usuario) => ($usuario->status ?? $usuario->estado) === 'Activo')->count();
+    $activosEnPagina = $usuarios->getCollection()->filter(fn ($usuario) => $usuario->effective_status === 'Activo')->count();
     $rolesEnPagina = $usuarios->getCollection()->pluck('effective_role')->unique()->count();
 @endphp
 
@@ -81,7 +81,7 @@
                         </thead>
                         <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                             @forelse($usuarios as $usuario)
-                                @php($estado = $usuario->status ?? $usuario->estado ?? 'Sin estado')
+                                @php($estado = $usuario->effective_status)
                                 <tr class="group transition hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-3">
