@@ -40,6 +40,21 @@
             </div>
         </div>
 
+        <section class="rounded-2xl border border-[#d8dee8] bg-white p-6 shadow-[0_8px_24px_rgba(16,33,59,0.07)] dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">Asignaturas que dictas en este curso</h3>
+            @if ($asignaturas->isNotEmpty())
+                <ul class="mt-3 flex flex-wrap gap-2">
+                    @foreach ($asignaturas as $asignatura)
+                        <li class="rounded-full border border-[#e6d6a8] bg-[#fffaf0] px-3 py-1.5 text-sm font-medium text-[#765b1a] dark:border-[#665322] dark:bg-[#2e2714] dark:text-[#f0d98b]">
+                            {{ $asignatura->nombre_asignatura }}
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-300">No tienes asignaturas asignadas en este curso.</p>
+            @endif
+        </section>
+
         <div class="rounded-2xl border border-[#d8dee8] bg-white shadow-[0_8px_24px_rgba(16,33,59,0.07)] dark:border-zinc-800 dark:bg-zinc-900">
             <div class="flex items-center justify-between border-b border-zinc-100 p-6 dark:border-zinc-800">
                 <div>

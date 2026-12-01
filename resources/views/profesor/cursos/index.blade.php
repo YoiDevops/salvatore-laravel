@@ -53,8 +53,8 @@
                 <x-profesor.empty-state
                     class="col-span-full rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
                     icon="rectangle-stack"
-                    title="Sin cursos registrados"
-                    description="Cuando haya cursos disponibles, aparecerán aquí."
+                    title="Aún no tienes cursos asignados"
+                    description="Contacta al administrador para que configure tu carga académica."
                 />
             @endforelse
         </div>

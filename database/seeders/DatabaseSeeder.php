@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             IndicadorLogroTableSeeder::class,
             EstudianteTableSeeder::class,
             ProfesorTableSeeder::class,
+            CargaTableSeeder::class,
             SolicitudesTableSeeder::class,
         ]);
     }
