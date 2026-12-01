@@ -34,6 +34,8 @@ class AdministrativeUserManagementTest extends TestCase
             ->assertSee('Panel del administrativo')
             ->assertSee('title="Panel del administrativo"', false)
             ->assertSee('title="Usuarios"', false)
+            ->assertDontSee('Asignaciones académicas')
+            ->assertDontSee('Cargas académicas')
             ->assertSee('institution-sidebar-logo-expand-toggle')
             ->assertDontSee($administrador->name);
     }
