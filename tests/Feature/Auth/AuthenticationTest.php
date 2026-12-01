@@ -18,8 +18,15 @@ class AuthenticationTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertOk()
-            ->assertSee('Número de documento, usuario o correo')
-            ->assertSee('la contraseña enviada al correo');
+            ->assertSee('Número de documento')
+            ->assertSee('Escribe tu número de documento')
+            ->assertSee('¿Olvidaste tu contraseña?')
+            ->assertDontSee('administradores')
+            ->assertDontSee('cuentas de prueba');
+
+        $this->get(route('login', ['recuperar' => 1]))
+            ->assertOk()
+            ->assertSee('Recuperación segura');
     }
 
     public function test_administrators_can_authenticate_with_email_and_username(): void

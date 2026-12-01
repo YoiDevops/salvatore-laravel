@@ -3,6 +3,12 @@
 namespace Tests\Feature\Administrative;
 
 use App\Mail\SolicitudAprobada;
+use App\Models\Academico\Curso;
+use App\Models\Academico\Grado;
+use App\Models\Estudiante\Acudiente;
+use App\Models\Estudiante\Estudiante;
+use App\Models\Institucional\Institucion;
+use App\Models\Institucional\Sede;
 use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +20,29 @@ use Tests\TestCase;
 class SolicitudApprovalTest extends TestCase
 {
     use RefreshDatabase;
+
+    private int $cursoId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $institucion = Institucion::create([
+            'nit' => '900123456',
+            'nombre_institucion' => 'Institución de prueba',
+            'direccion_principal' => 'Calle de prueba',
+        ]);
+        $sede = Sede::create(['nit' => $institucion->nit, 'nombre_sede' => 'Sede Central']);
+        $grado = Grado::create(['nombre_grado' => 'Quinto']);
+        $curso = Curso::create([
+            'id_sede' => $sede->id_sede,
+            'id_grado' => $grado->id_grado,
+            'nombre_curso' => '5A',
+            'cupo_maximo' => '30',
+            'jornada' => 'Mañana',
+        ]);
+        $this->cursoId = $curso->id_curso;
+    }
 
     public function test_request_details_show_the_submitted_information_and_receipt_date(): void
     {
@@ -28,6 +57,8 @@ class SolicitudApprovalTest extends TestCase
         $response->assertSee('987654321');
         $response->assertSee('acudiente@example.test');
         $response->assertSee('Empresa de prueba');
+        $response->assertSee('Asigna el curso del estudiante');
+        $response->assertSee('5A — Quinto');
         $response->assertSee($solicitud->created_at->format('d/m/Y H:i'));
         $response->assertSee('Asignación académica');
 
@@ -47,7 +78,7 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
@@ -57,6 +88,10 @@ class SolicitudApprovalTest extends TestCase
         $this->assertSame('Estudiante', $usuario->effective_role);
         $this->assertSame('Activo', $usuario->status);
         $this->assertSame($usuario->id_users, $solicitud->fresh()->id_usuario);
+        $estudiante = Estudiante::query()->where('id_usuario', $usuario->id_users)->firstOrFail();
+        $this->assertSame($this->cursoId, $estudiante->id_curso);
+        $this->assertSame('123456789', $estudiante->documento_identidad);
+        $this->assertSame('987654321', Acudiente::query()->findOrFail($estudiante->id_acudiente)->documento_identidad);
         $this->assertDatabaseHas('solicitudes', [
             'id_solicitud' => $solicitud->id_solicitud,
             'estado' => Solicitud::ESTADO_APROBADO,
@@ -77,7 +112,8 @@ class SolicitudApprovalTest extends TestCase
         $this->assertStringContainsString('Documento para ingresar:', $correoEnviado->render());
         $this->assertStringContainsString('123456789', $correoEnviado->render());
         $this->assertStringContainsString('Tu cuenta ya está activa', $correoEnviado->render());
-        $this->assertStringContainsString('asignación académica está pendiente', $correoEnviado->render());
+        $this->assertStringContainsString('Curso asignado:', $correoEnviado->render());
+        $this->assertStringContainsString('5A', $correoEnviado->render());
 
         $this->post(route('logout'));
         $this->post(route('login.store'), [
@@ -112,7 +148,7 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
@@ -147,7 +183,7 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
@@ -187,7 +223,7 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
@@ -215,7 +251,7 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
@@ -232,11 +268,28 @@ class SolicitudApprovalTest extends TestCase
 
         $response = $this->actingAs($administrator)->patch(
             route('administrativo.solicitudes.estado', $solicitud),
-            ['estado' => Solicitud::ESTADO_APROBADO, 'role' => 'Profesor'],
+            ['estado' => Solicitud::ESTADO_APROBADO, 'role' => 'Profesor', 'id_curso' => $this->cursoId],
         );
 
         $response->assertRedirect();
         $response->assertSessionHasErrors('role');
+        $this->assertSame(Solicitud::ESTADO_EN_ESPERA, $solicitud->fresh()->estado);
+        $this->assertDatabaseMissing('users', ['email' => 'acudiente@example.test']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_approval_requires_a_course_before_creating_the_account(): void
+    {
+        Mail::fake();
+        $administrator = User::factory()->admin()->create();
+        $solicitud = $this->crearSolicitud();
+
+        $response = $this->actingAs($administrator)->patch(
+            route('administrativo.solicitudes.estado', $solicitud),
+            ['estado' => Solicitud::ESTADO_APROBADO],
+        );
+
+        $response->assertRedirect()->assertSessionHasErrors('id_curso');
         $this->assertSame(Solicitud::ESTADO_EN_ESPERA, $solicitud->fresh()->estado);
         $this->assertDatabaseMissing('users', ['email' => 'acudiente@example.test']);
         Mail::assertNothingSent();

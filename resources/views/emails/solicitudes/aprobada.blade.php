@@ -30,6 +30,7 @@
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Documento para ingresar:</strong> {{ $solicitud->estudiante_numero_documento }}</p>
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Correo de contacto:</strong> {{ $solicitud->acudiente_correo }}</p>
                                         <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Rol:</strong> Estudiante</p>
+                                        <p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>Curso asignado:</strong> {{ $curso->nombre_curso }}@if ($curso->grado) — {{ $curso->grado->nombre_grado }}@endif</p>
                                         <p style="margin:0;font-size:14px;line-height:1.6;"><strong>Contraseña temporal:</strong> <span style="font-family:monospace;">{{ $contrasenaTemporal }}</span></p>
                                         <p style="margin:12px 0 0;font-size:13px;line-height:1.6;">Cámbiala después de ingresar y no la compartas con otras personas.</p>
                                     </td>
@@ -40,7 +41,7 @@
                             <p style="margin:0 0 22px;">
                                 <a href="{{ route('login') }}" style="display:inline-block;border-radius:10px;background:#c49a35;padding:12px 20px;color:#1f2529;font-size:14px;font-weight:bold;text-decoration:none;">Ingresar al portal</a>
                             </p>
-                            <p style="margin:0 0 12px;color:#27313a;font-size:14px;line-height:1.7;"><strong>Tu cuenta ya está activa.</strong> Ingresa con el documento y la contraseña temporal de este mensaje. La asignación académica está pendiente: la institución te informará el curso o grado que te corresponde.</p>
+                            <p style="margin:0 0 12px;color:#27313a;font-size:14px;line-height:1.7;"><strong>Tu cuenta ya está activa.</strong> Ingresa con el documento y la contraseña temporal de este mensaje. El estudiante fue asignado al curso indicado; si necesitas una corrección, comunícate con la institución.</p>
                             <p style="margin:0;color:#5f6872;font-size:13px;line-height:1.7;">Si necesitas ayuda, responde a este correo.</p>
                         </td>
                     </tr>

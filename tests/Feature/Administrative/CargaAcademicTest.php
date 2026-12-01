@@ -101,13 +101,28 @@ class CargaAcademicTest extends TestCase
         $this->assertDatabaseCount('carga_academica', 1);
     }
 
-    public function test_carga_management_is_restricted_to_administrative_roles(): void
+    public function test_carga_management_is_only_available_to_administrators(): void
     {
         $student = User::factory()->estudiante()->create();
+        $administrativo = User::factory()->create([
+            'role' => 'Administrativo',
+            'nom_rol' => 'Administrativo',
+        ]);
 
         $this->actingAs($student)
             ->get(route('cargas.index'))
             ->assertForbidden();
+
+        $this->actingAs($administrativo)
+            ->get(route('cargas.index'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($administrativo)->get(route('dashboardAdministrativo'));
+        $response->assertOk()->assertDontSee(route('cargas.index'), false);
+
+        $administrator = User::factory()->admin()->create();
+        $response = $this->actingAs($administrator)->get(route('dashboardAdmin'));
+        $response->assertOk()->assertSee(route('cargas.index'), false);
     }
 
     private function crearDatosAcademicos(): array

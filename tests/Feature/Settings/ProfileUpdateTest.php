@@ -27,9 +27,12 @@ class ProfileUpdateTest extends TestCase
             ->assertSee('Institución Educativa')
             ->assertSee('institution-app-content')
             ->assertSee('Configuración')
+            ->assertSee('Ver mi perfil')
             ->assertSee('Mi perfil')
             ->assertSee('Seguridad')
-            ->assertSee('Apariencia');
+            ->assertSee('Apariencia')
+            ->assertSee('Editar perfil')
+            ->assertSee('Datos personales');
     }
 
     public function test_professor_profile_displays_professional_information(): void
@@ -54,6 +57,7 @@ class ProfileUpdateTest extends TestCase
 
         Livewire::test('pages::settings.profile')
             ->assertSee('Datos personales')
+            ->assertSee('Docente de la institución')
             ->assertSee('Ana García')
             ->assertSee('CC 123456789')
             ->assertSee('Datos de contacto')
@@ -114,6 +118,7 @@ class ProfileUpdateTest extends TestCase
 
         Livewire::test('pages::settings.profile')
             ->assertSee('Datos personales')
+            ->assertSee('Estudiante · 5A · Quinto')
             ->assertSee('Lucía Pérez')
             ->assertSee('TI 100200300')
             ->assertSee('Fecha de nacimiento')
