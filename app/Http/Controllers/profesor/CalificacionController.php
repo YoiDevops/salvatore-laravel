@@ -2,24 +2,33 @@
 
 namespace App\Http\Controllers\profesor;
 
+use App\Concerns\ResuelveProfesorAutenticado;
 use App\Http\Controllers\Controller;
 use App\Models\Academico\Asignatura;
+use App\Models\Academico\Carga;
 use App\Models\Academico\Curso;
 use App\Models\Estudiante\Estudiante;
 use App\Models\Evaluacion\Calificacion;
 use App\Models\Evaluacion\EscalaValoracion;
 use App\Models\Evaluacion\IndicadorLogro;
+use App\Models\Profesor\Profesor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CalificacionController extends Controller
 {
+    use ResuelveProfesorAutenticado;
+
     public function create(Curso $curso, Estudiante $estudiante): View
     {
+        $profesor = $this->profesorAutenticado();
         $this->ensureStudentBelongsToCourse($curso, $estudiante);
+
+        $asignaturaIds = $this->asignaturaIdsAsignadas($profesor, $curso);
 
         $asignaturas = Asignatura::query()
             ->with(['indicadoresLogro' => function ($query) {
@@ -27,13 +36,14 @@ class CalificacionController extends Controller
                     ->orderBy('id_periodo')
                     ->orderBy('id_indicador');
             }])
-            ->whereHas('indicadoresLogro')
+            ->whereIn('id_asignatura', $asignaturaIds)
             ->orderBy('nombre_asignatura')
             ->get();
 
         $calificaciones = Calificacion::query()
             ->with(['indicador.asignatura', 'indicador.periodo', 'escalaValoracion'])
             ->where('id_estudiante', $estudiante->id_estudiante)
+            ->whereHas('indicador', fn ($query) => $query->whereIn('id_asignatura', $asignaturaIds))
             ->orderByDesc('updated_at')
             ->get();
 
@@ -51,7 +61,9 @@ class CalificacionController extends Controller
 
     public function store(Request $request, Curso $curso, Estudiante $estudiante): RedirectResponse
     {
+        $profesor = $this->profesorAutenticado();
         $this->ensureStudentBelongsToCourse($curso, $estudiante);
+        $asignaturaIds = $this->asignaturaIdsAsignadas($profesor, $curso);
 
         $notaMinima = EscalaValoracion::query()->min('nota_minima');
         $notaMaxima = EscalaValoracion::query()->max('nota_maxima');
@@ -81,6 +93,12 @@ class CalificacionController extends Controller
             ->whereHas('periodo')
             ->whereKey($validated['id_indicador'])
             ->firstOrFail();
+
+        abort_unless(
+            $asignaturaIds->contains(fn ($id) => (int) $id === (int) $indicador->id_asignatura),
+            403,
+            'No tienes asignada esta asignatura en el curso seleccionado.',
+        );
 
         $nota = (float) $validated['nota'];
         $escala = EscalaValoracion::query()
@@ -118,5 +136,19 @@ class CalificacionController extends Controller
     private function ensureStudentBelongsToCourse(Curso $curso, Estudiante $estudiante): void
     {
         abort_unless((int) $estudiante->id_curso === (int) $curso->id_curso, 404);
+    }
+
+    private function asignaturaIdsAsignadas(Profesor $profesor, Curso $curso): Collection
+    {
+        $asignaturaIds = Carga::query()
+            ->where('id_profesor', $profesor->id_profesor)
+            ->where('id_curso', $curso->id_curso)
+            ->pluck('id_asignatura')
+            ->unique()
+            ->values();
+
+        abort_if($asignaturaIds->isEmpty(), 404);
+
+        return $asignaturaIds;
     }
 }

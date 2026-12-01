@@ -27,6 +27,12 @@
             </div>
         </section>
 
+        @unless ($tieneCargas)
+            <div class="rounded-2xl border border-[#e6d6a8] bg-[#fffaf0] p-5 text-sm text-[#5d4611] dark:border-[#665322] dark:bg-[#2e2714] dark:text-[#f0d98b]">
+                Aún no tienes cursos asignados. Contacta al administrador.
+            </div>
+        @endunless
+
         <section aria-label="Gestión docente" class="pt-4">
             {{-- Encabezado Centrado --}}
             <div class="mb-8 text-center">

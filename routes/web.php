@@ -97,8 +97,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('solicitudes/archivos/{archivo}', [SolicitudController::class, 'destroyFile'])->name('solicitudes.archivos.destroy');
     });
 
-    // Portal del profesor: acceso de solo consulta a la información
-    // académica que necesita un docente (no puede crear, editar ni borrar).
+    // Portal del profesor: consulta sus asignaciones y registra calificaciones
+    // únicamente para estudiantes, cursos y asignaturas de su carga académica.
     Route::middleware('role:Profesor')->prefix('profesor')->name('profesor.')->group(function () {
         Route::get('dashboard', [ProfesorPanelController::class, 'dashboard'])->name('dashboard');
 

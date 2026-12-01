@@ -8,7 +8,7 @@
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a761f]">Curso {{ $curso->nombre_curso }}</p>
             <flux:heading size="xl" class="mt-2">Poner nota</flux:heading>
             <p class="mt-1 text-zinc-600 dark:text-zinc-300">{{ $estudiante->nombres_estudiante }} {{ $estudiante->apellidos_estudiante }}</p>
-            <p class="mt-1 text-sm text-zinc-500">Selecciona un indicador agrupado por asignatura. El periodo corresponde al indicador.</p>
+            <p class="mt-1 text-sm text-zinc-500">Solo puedes calificar las asignaturas que tienes asignadas en este curso.</p>
         </div>
 
         @if (session('success'))
@@ -21,14 +21,20 @@
             @if ($notaMinima === null || $notaMaxima === null)
                 <p class="text-sm text-red-600 dark:text-red-400">No hay una escala de valoración configurada. Solicita al administrador que la configure antes de registrar notas.</p>
             @elseif ($asignaturas->isEmpty())
-                <p class="text-sm text-zinc-600 dark:text-zinc-300">No hay indicadores de logro asociados a asignaturas para calificar.</p>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">No tienes asignaturas asignadas en este curso.</p>
+            @elseif ($asignaturas->every(fn ($asignatura) => $asignatura->indicadoresLogro->isEmpty()))
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">Tus asignaturas asignadas aún no tienen indicadores de logro para calificar.</p>
             @else
                 <form method="POST" action="{{ route('profesor.cursos.estudiantes.calificaciones.store', ['curso' => $curso->id_curso, 'estudiante' => $estudiante->id_estudiante]) }}" class="space-y-5">
                     @csrf
 
                     <div class="space-y-2">
-                        <label for="id_indicador" class="block text-sm font-semibold text-zinc-800 dark:text-zinc-200">Asignatura e indicador de logro</label>
                         @php($indicadorSeleccionado = old('id_indicador', $indicadorSeleccionado))
+                        @php($asignaturaSeleccionada = $asignaturas->first(fn ($asignatura) => $asignatura->indicadoresLogro->contains(fn ($indicador) => (int) $indicador->id_indicador === (int) $indicadorSeleccionado)))
+                        <label for="id_indicador" class="block text-sm font-semibold text-zinc-800 dark:text-zinc-200">Asignatura e indicador de logro</label>
+                        <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                            Asignatura: <strong data-asignatura-seleccionada>{{ $asignaturaSeleccionada?->nombre_asignatura ?? 'Selecciona un indicador' }}</strong>
+                        </p>
                         <select
                             id="id_indicador"
                             name="id_indicador"
@@ -147,6 +153,12 @@
                 indicator.dataset.gradeInputConnected = 'true';
                 indicator.addEventListener('change', () => {
                     grade.value = indicator.selectedOptions[0]?.dataset.nota ?? '';
+                    const selectedSubject = indicator.selectedOptions[0]?.parentElement?.label;
+                    const subjectLabel = document.querySelector('[data-asignatura-seleccionada]');
+
+                    if (subjectLabel && selectedSubject) {
+                        subjectLabel.textContent = selectedSubject;
+                    }
                 });
             };
 
