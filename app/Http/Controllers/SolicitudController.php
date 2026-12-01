@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Mail\SolicitudAprobada;
+use App\Models\Academico\Curso;
 use App\Models\ArchivoExcel;
+use App\Models\Estudiante\Acudiente;
+use App\Models\Estudiante\CaracterizacionDiscapacidad;
+use App\Models\Estudiante\Estudiante;
 use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -23,6 +27,7 @@ class SolicitudController extends Controller
     {
         return view('solicitudes.index', [
             'solicitudes' => $this->solicitudesPorEstado(Solicitud::ESTADO_EN_ESPERA),
+            'cursos' => $this->cursosDisponibles(),
         ]);
     }
 
@@ -31,13 +36,20 @@ class SolicitudController extends Controller
         $datos = $request->validate([
             'estado' => ['required', 'in:'.Solicitud::ESTADO_APROBADO.','.Solicitud::ESTADO_DENEGADO],
             'role' => ['nullable', Rule::in(['Estudiante'])],
+            'id_curso' => [
+                Rule::requiredIf(fn () => $request->input('estado') === Solicitud::ESTADO_APROBADO),
+                'nullable',
+                'integer',
+                'exists:curso,id_curso',
+            ],
         ]);
         $estado = $datos['estado'];
+        $idCurso = $datos['id_curso'] ?? null;
         $rolCuenta = $estado === Solicitud::ESTADO_APROBADO
             ? ($datos['role'] ?? 'Estudiante')
             : null;
 
-        $resultado = DB::transaction(function () use ($solicitud, $estado, $rolCuenta): array {
+        $resultado = DB::transaction(function () use ($solicitud, $estado, $rolCuenta, $idCurso): array {
             $solicitud = Solicitud::query()
                 ->lockForUpdate()
                 ->findOrFail($solicitud->getKey());
@@ -52,6 +64,7 @@ class SolicitudController extends Controller
                 return ['atendida' => false, 'denegada' => true];
             }
 
+            $curso = Curso::query()->with('grado')->lockForUpdate()->findOrFail($idCurso);
             $correo = mb_strtolower(trim($solicitud->acudiente_correo));
             if (mb_strlen($correo) > 100) {
                 throw ValidationException::withMessages([
@@ -136,6 +149,8 @@ class SolicitudController extends Controller
                 ]);
             }
 
+            $this->crearOActualizarPerfilEstudiante($solicitud, $usuario, $curso);
+
             $solicitud->update([
                 'estado' => Solicitud::ESTADO_APROBADO,
                 'id_usuario' => $usuario->id_users,
@@ -146,6 +161,7 @@ class SolicitudController extends Controller
                 'denegada' => false,
                 'solicitud' => $solicitud,
                 'usuario' => $usuario,
+                'curso' => $curso,
                 'contrasena_temporal' => $contrasenaTemporal,
             ];
         });
@@ -163,6 +179,7 @@ class SolicitudController extends Controller
                 $resultado['solicitud'],
                 $resultado['usuario'],
                 $resultado['contrasena_temporal'],
+                $resultado['curso'],
             ));
         } catch (Throwable $exception) {
             report($exception);
@@ -170,14 +187,158 @@ class SolicitudController extends Controller
             return back()->with('warning', 'La solicitud fue aprobada y la cuenta quedó activa, pero no se pudo enviar el correo. Revisa la configuración del correo y ayuda al usuario a restablecer su contraseña.');
         }
 
-        return back()->with('success', 'La solicitud fue aprobada, la cuenta de estudiante quedó activa y se envió el correo. La asignación de curso o grado queda pendiente.');
+        return back()->with('success', "La solicitud fue aprobada, la cuenta quedó activa y el estudiante fue asignado a {$resultado['curso']->nombre_curso} ({$resultado['curso']->grado?->nombre_grado}). Se envió el correo de acceso.");
+    }
+
+    private function crearOActualizarPerfilEstudiante(Solicitud $solicitud, User $usuario, Curso $curso): void
+    {
+        $datos = [
+            'estudiante_tipo_documento' => $solicitud->estudiante_tipo_documento,
+            'estudiante_numero_documento' => $solicitud->estudiante_numero_documento,
+            'estudiante_nombres' => $solicitud->estudiante_nombres,
+            'estudiante_apellidos' => $solicitud->estudiante_apellidos,
+            'estudiante_fecha_nacimiento' => $solicitud->estudiante_fecha_nacimiento,
+            'estudiante_genero' => $solicitud->estudiante_genero,
+            'estudiante_tipo_sangre' => $solicitud->estudiante_tipo_sangre,
+            'estudiante_lugar_nacimiento' => $solicitud->estudiante_lugar_nacimiento,
+            'estudiante_eps' => $solicitud->estudiante_eps,
+            'acudiente_tipo_documento' => $solicitud->acudiente_tipo_documento,
+            'acudiente_numero_documento' => $solicitud->acudiente_numero_documento,
+            'acudiente_nombres' => $solicitud->acudiente_nombres,
+            'acudiente_apellidos' => $solicitud->acudiente_apellidos,
+            'acudiente_fecha_nacimiento' => $solicitud->acudiente_fecha_nacimiento,
+            'acudiente_genero' => $solicitud->acudiente_genero,
+            'acudiente_parentesco' => $solicitud->acudiente_parentesco,
+            'acudiente_direccion' => $solicitud->acudiente_direccion,
+            'acudiente_telefono' => $solicitud->acudiente_telefono,
+            'acudiente_correo' => $solicitud->acudiente_correo,
+            'acudiente_lugar_trabajo' => $solicitud->acudiente_lugar_trabajo,
+            'acudiente_ocupacion' => $solicitud->acudiente_ocupacion,
+        ];
+
+        validator($datos, [
+            'estudiante_tipo_documento' => ['required', Rule::in(['RC', 'TI', 'CC', 'CE', 'PASAPORTE', 'PPT'])],
+            'estudiante_numero_documento' => ['required', 'string', 'max:20'],
+            'estudiante_nombres' => ['required', 'string', 'max:50'],
+            'estudiante_apellidos' => ['required', 'string', 'max:50'],
+            'estudiante_fecha_nacimiento' => ['required', 'date'],
+            'estudiante_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'estudiante_tipo_sangre' => ['required', Rule::in(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])],
+            'estudiante_lugar_nacimiento' => ['nullable', 'string', 'max:80'],
+            'estudiante_eps' => ['nullable', 'string', 'max:80'],
+            'acudiente_tipo_documento' => ['required', Rule::in(['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT'])],
+            'acudiente_numero_documento' => ['required', 'string', 'max:20'],
+            'acudiente_nombres' => ['required', 'string', 'max:50'],
+            'acudiente_apellidos' => ['required', 'string', 'max:50'],
+            'acudiente_fecha_nacimiento' => ['nullable', 'date'],
+            'acudiente_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'acudiente_parentesco' => ['required', 'string', 'max:30'],
+            'acudiente_direccion' => ['nullable', 'string', 'max:150'],
+            'acudiente_telefono' => ['nullable', 'string', 'max:20'],
+            'acudiente_correo' => ['nullable', 'email', 'max:100'],
+            'acudiente_lugar_trabajo' => ['nullable', 'string', 'max:100'],
+            'acudiente_ocupacion' => ['nullable', 'string', 'max:60'],
+        ], [
+            'estudiante_nombres.max' => 'Los nombres del estudiante superan los 50 caracteres permitidos por su ficha. Corrige la solicitud antes de aprobarla.',
+            'estudiante_apellidos.max' => 'Los apellidos del estudiante superan los 50 caracteres permitidos por su ficha. Corrige la solicitud antes de aprobarla.',
+            'acudiente_nombres.max' => 'Los nombres del acudiente superan los 50 caracteres permitidos por su ficha. Corrige la solicitud antes de aprobarla.',
+            'acudiente_apellidos.max' => 'Los apellidos del acudiente superan los 50 caracteres permitidos por su ficha. Corrige la solicitud antes de aprobarla.',
+        ])->validate();
+
+        $acudiente = Acudiente::query()->firstOrCreate(
+            ['documento_identidad' => $solicitud->acudiente_numero_documento],
+            [
+                'tipo_documento' => $solicitud->acudiente_tipo_documento,
+                'nombres_acudiente' => $solicitud->acudiente_nombres,
+                'apellidos_acudiente' => $solicitud->acudiente_apellidos,
+                'fecha_nacimiento' => $solicitud->acudiente_fecha_nacimiento,
+                'genero' => $solicitud->acudiente_genero,
+                'parentesco_estudiante' => $solicitud->acudiente_parentesco,
+                'direccion_residencia' => $solicitud->acudiente_direccion,
+                'telefono_acudiente' => $solicitud->acudiente_telefono,
+                'correo_acudiente' => $solicitud->acudiente_correo,
+                'lugar_trabajo' => $solicitud->acudiente_lugar_trabajo,
+                'ocupacion' => $solicitud->acudiente_ocupacion,
+            ],
+        );
+
+        $estudiante = Estudiante::query()
+            ->where('documento_identidad', $solicitud->estudiante_numero_documento)
+            ->orWhere('id_usuario', $usuario->id_users)
+            ->lockForUpdate()
+            ->first();
+
+        if ($estudiante && (
+            (int) $estudiante->id_usuario !== (int) $usuario->id_users
+            || $estudiante->documento_identidad !== $solicitud->estudiante_numero_documento
+        )) {
+            throw ValidationException::withMessages([
+                'solicitud' => 'No se puede aprobar: el documento del estudiante ya está vinculado a otra ficha o cuenta.',
+            ]);
+        }
+
+        if ($estudiante) {
+            $estudiante->update([
+                'id_curso' => $curso->id_curso,
+                'id_acudiente' => $acudiente->id_acudiente,
+            ]);
+
+            return;
+        }
+
+        $idCaracterizacion = null;
+        if (mb_strtolower(trim((string) $solicitud->estudiante_tiene_discapacidad)) === 'si') {
+            $datosCaracterizacion = [
+                'tipo_discapacidad' => $solicitud->estudiante_tipo_discapacidad,
+                'diagnostico' => $solicitud->estudiante_diagnostico_discapacidad,
+                'grado_discapacidad' => $solicitud->estudiante_grado_discapacidad,
+                'permanencia' => $solicitud->estudiante_permanencia_discapacidad,
+                'grado_atencion' => $solicitud->estudiante_grado_atencion,
+            ];
+            validator($datosCaracterizacion, [
+                'tipo_discapacidad' => ['required', 'string', 'max:60'],
+                'diagnostico' => ['required', 'string', 'max:150'],
+                'grado_discapacidad' => ['required', Rule::in(['Leve', 'Moderada', 'Severa'])],
+                'permanencia' => ['required', Rule::in(['Temporal', 'Permanente'])],
+                'grado_atencion' => ['required', 'string', 'max:80'],
+            ])->validate();
+
+            $idCaracterizacion = CaracterizacionDiscapacidad::query()
+                ->create($datosCaracterizacion)
+                ->id_caracterizacion;
+        }
+
+        Estudiante::query()->create([
+            'id_usuario' => $usuario->id_users,
+            'id_curso' => $curso->id_curso,
+            'id_acudiente' => $acudiente->id_acudiente,
+            'id_caracterizacion' => $idCaracterizacion,
+            'tipo_documento' => $solicitud->estudiante_tipo_documento,
+            'documento_identidad' => $solicitud->estudiante_numero_documento,
+            'nombres_estudiante' => $solicitud->estudiante_nombres,
+            'apellidos_estudiante' => $solicitud->estudiante_apellidos,
+            'fecha_nacimiento' => $solicitud->estudiante_fecha_nacimiento,
+            'genero' => $solicitud->estudiante_genero,
+            'tipo_sangre' => $solicitud->estudiante_tipo_sangre,
+            'lugar_nacimiento' => $solicitud->estudiante_lugar_nacimiento,
+            'eps' => $solicitud->estudiante_eps,
+            'estado_estudiante' => 'Activo',
+        ]);
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Curso>
+     */
+    private function cursosDisponibles()
+    {
+        return Curso::query()->with('grado')->orderBy('nombre_curso')->get();
     }
 
     private function solicitudesPorEstado(string $estado)
     {
         return Solicitud::query()
             ->when($estado !== 'todos', fn ($query) => $query->where('estado', $estado))
-            ->with('usuario')
+            ->with('usuario.estudiante.curso.grado')
             ->latest('id_solicitud')
             ->paginate(15);
     }
@@ -263,6 +424,7 @@ class SolicitudController extends Controller
             'archivos' => ArchivoExcel::latest()->get(),
             'solicitudes' => $this->solicitudesPorEstado($estado)->withQueryString(),
             'estadoFiltro' => $estado,
+            'cursos' => $this->cursosDisponibles(),
         ]);
     }
 

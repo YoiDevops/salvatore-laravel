@@ -49,13 +49,9 @@
                         @if ($mostrarAcciones)
                             <td class="p-3 text-right">
                                 <div class="flex flex-wrap justify-end gap-2">
-                                    <form method="POST" action="{{ route('administrativo.solicitudes.estado', $s) }}" data-confirm-title="Aprobar solicitud" data-confirm-message="Se aprobará la inscripción de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }} con el rol Estudiante. Su cuenta quedará activa; el curso o grado se asignará posteriormente desde la institución." data-confirm-label="Aprobar" data-confirm-tone="neutral">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="estado" value="aprobado">
-                                        <input type="hidden" name="role" value="Estudiante">
-                                        <button type="submit" aria-label="Aprobar la solicitud de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }}" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">Aceptar</button>
-                                    </form>
+                                        <button type="button" aria-haspopup="dialog" aria-controls="solicitud-aprobar-{{ $s->getKey() }}" onclick="document.getElementById('solicitud-aprobar-{{ $s->getKey() }}').showModal()" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">
+                                            Aceptar
+                                        </button>
                                     <form method="POST" action="{{ route('administrativo.solicitudes.estado', $s) }}" data-confirm-title="Denegar solicitud" data-confirm-message="La solicitud de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }} se marcará como denegada y no se creará una cuenta." data-confirm-label="Denegar" data-confirm-tone="danger">
                                         @csrf
                                         @method('PATCH')
@@ -134,7 +130,21 @@
                         <div><dt class="text-xs text-zinc-500">Fecha de recepción</dt><dd class="mt-1 text-sm">{{ $s->created_at?->format('d/m/Y H:i') ?? 'No registrada' }}</dd></div>
                         <div><dt class="text-xs text-zinc-500">Tipo de registro</dt><dd class="mt-1 text-sm">Inscripción de estudiante con acudiente</dd></div>
                         <div><dt class="text-xs text-zinc-500">Rol al aprobar</dt><dd class="mt-1 text-sm">Estudiante</dd></div>
-                        <div><dt class="text-xs text-zinc-500">Asignación académica</dt><dd class="mt-1 text-sm">Pendiente. La solicitud no recopila el curso o grado; la institución lo asignará después.</dd></div>
+                        <div>
+                            <dt class="text-xs text-zinc-500">Asignación académica</dt>
+                            <dd class="mt-1 text-sm">
+                                @if ($s->usuario?->estudiante?->curso)
+                                    {{ $s->usuario->estudiante->curso->nombre_curso }}
+                                    @if ($s->usuario->estudiante->curso->grado)
+                                        · {{ $s->usuario->estudiante->curso->grado->nombre_grado }}
+                                    @endif
+                                @elseif ($s->estado === 'en espera')
+                                    Se selecciona al aprobar la solicitud.
+                                @else
+                                    Pendiente de asignación desde la ficha del estudiante.
+                                @endif
+                            </dd>
+                        </div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs text-zinc-500">Cuenta de acceso</dt>
                             <dd class="mt-1 break-words text-sm">
@@ -155,13 +165,9 @@
                 </span>
                 <div class="flex flex-wrap justify-end gap-2">
                     @if ($mostrarAcciones)
-                        <form method="POST" action="{{ route('administrativo.solicitudes.estado', $s) }}" data-confirm-title="Aprobar solicitud" data-confirm-message="Se aprobará la inscripción de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }} con el rol Estudiante. Su cuenta quedará activa; el curso o grado se asignará posteriormente desde la institución." data-confirm-label="Aprobar" data-confirm-tone="neutral">
-                            @csrf
-                            @method('PATCH')
-                            <input type="hidden" name="estado" value="aprobado">
-                            <input type="hidden" name="role" value="Estudiante">
-                            <button type="submit" aria-label="Aprobar la solicitud de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }}" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">Aprobar</button>
-                        </form>
+                        <button type="button" aria-haspopup="dialog" aria-controls="solicitud-aprobar-{{ $s->getKey() }}" onclick="document.getElementById('solicitud-aprobar-{{ $s->getKey() }}').showModal()" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">
+                            Aprobar
+                        </button>
                         <form method="POST" action="{{ route('administrativo.solicitudes.estado', $s) }}" data-confirm-title="Denegar solicitud" data-confirm-message="La solicitud de {{ $s->estudiante_nombres }} {{ $s->estudiante_apellidos }} se marcará como denegada y no se creará una cuenta." data-confirm-label="Denegar" data-confirm-tone="danger">
                             @csrf
                             @method('PATCH')
@@ -174,4 +180,44 @@
             </div>
         </div>
     </dialog>
+
+    @if ($mostrarAcciones)
+        <dialog id="solicitud-aprobar-{{ $s->getKey() }}" aria-labelledby="solicitud-aprobar-{{ $s->getKey() }}-title" class="m-auto max-h-[90vh] w-[min(34rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/70 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+            <form method="POST" action="{{ route('administrativo.solicitudes.estado', $s) }}" class="space-y-5 p-5 sm:p-6">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="estado" value="aprobado">
+                <input type="hidden" name="role" value="Estudiante">
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#9a761f]">Aprobación de inscripción</p>
+                    <h2 id="solicitud-aprobar-{{ $s->getKey() }}-title" class="mt-1 text-lg font-semibold">Asigna el curso del estudiante</h2>
+                    <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                        Al confirmar, se activará su cuenta y se creará su ficha de estudiante con el curso y grado seleccionados. Se enviarán los datos de acceso al correo del acudiente.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="solicitud-curso-{{ $s->getKey() }}" class="mb-1.5 block text-sm font-medium">Curso y grado</label>
+                    <select id="solicitud-curso-{{ $s->getKey() }}" name="id_curso" required class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 outline-none focus:border-[#c49a35] focus:ring-2 focus:ring-[#c49a35]/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                        <option value="">Selecciona el curso del estudiante</option>
+                        @foreach ($cursos as $curso)
+                            <option value="{{ $curso->id_curso }}">
+                                {{ $curso->nombre_curso }} — {{ $curso->grado?->nombre_grado ?? 'Grado sin nombre' }}
+                                @if ($curso->ano_lectivo) · {{ $curso->ano_lectivo }}@endif
+                            </option>
+                        @endforeach
+                    </select>
+                    @if ($cursos->isEmpty())
+                        <p class="mt-2 text-sm text-amber-700 dark:text-amber-300">Primero crea los cursos y sus grados desde el panel del Administrador para poder aprobar y asignar esta matrícula.</p>
+                    @endif
+                </div>
+
+                <div class="flex flex-col-reverse gap-2 border-t border-zinc-200 pt-4 sm:flex-row sm:justify-end dark:border-zinc-800">
+                    <button type="button" onclick="document.getElementById('solicitud-aprobar-{{ $s->getKey() }}').close()" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Cancelar</button>
+                    <button type="submit" @disabled($cursos->isEmpty()) class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Aprobar y asignar curso</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
 @endforeach

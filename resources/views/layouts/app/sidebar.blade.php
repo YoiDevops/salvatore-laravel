@@ -184,7 +184,6 @@
                                 ['estudiantes.index', 'Estudiantes', 'academic-cap'],
                                 ['profesores.index', 'Profesores', 'user-group'],
                                 ['acudientes.index', 'Acudientes', 'users'],
-                                ['cargas.index', 'Cargas académicas', 'clipboard-document-list'],
                             ];
 
                             if ($rolActual !== 'administrativo') {
@@ -192,6 +191,7 @@
                                     ['cursos.index', 'Cursos', 'rectangle-stack'],
                                     ['grados.index', 'Grados', 'bookmark'],
                                     ['asignaturas.index', 'Asignaturas', 'book-open'],
+                                    ['cargas.index', 'Cargas académicas', 'clipboard-document-list'],
                                 ]);
                             }
                         @endphp
