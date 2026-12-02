@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Academico\AreaController;
 use App\Http\Controllers\Academico\AsignaturaController;
+use App\Http\Controllers\Academico\CargaController;
 use App\Http\Controllers\Academico\CursoController;
 use App\Http\Controllers\Academico\GradoController;
 use App\Http\Controllers\Administrativo\PanelController as AdministrativoPanelController;
+use App\Http\Controllers\Administrativo\UsuarioController as AdministrativoUsuarioController;
 use App\Http\Controllers\estudiante\AcudienteController;
 use App\Http\Controllers\estudiante\CaracterizacionDiscapacidadController;
 use App\Http\Controllers\estudiante\EstudianteController;
@@ -13,12 +15,12 @@ use App\Http\Controllers\Evaluacion\EscalaValoracionController;
 use App\Http\Controllers\Evaluacion\IndicadorLogroController;
 use App\Http\Controllers\Evaluacion\PeriodoController;
 use App\Http\Controllers\Institucional\SedeController;
+use App\Http\Controllers\profesor\ActividadController as ProfesorActividadController;
 use App\Http\Controllers\profesor\PanelController as ProfesorPanelController;
 use App\Http\Controllers\profesor\ProfesorController;
+use App\Http\Controllers\SolicitudController;
 use App\Http\Controllers\Usuarios\RolController;
 use App\Http\Controllers\Usuarios\UserController;
-use App\Http\Controllers\Administrativo\UsuarioController as AdministrativoUsuarioController;
-use App\Http\Controllers\SolicitudController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -31,11 +33,13 @@ require __DIR__.'/settings.php';
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
-        if (strtolower((string) auth()->user()?->effective_role) === 'estudiante') {
-            return redirect()->route('estudiante.dashboard');
-        }
-
-        return view('dashboard');
+        return match (strtolower((string) auth()->user()?->effective_role)) {
+            'administrador' => redirect()->route('dashboardAdmin'),
+            'administrativo' => redirect()->route('dashboardAdministrativo'),
+            'profesor' => redirect()->route('profesor.dashboard'),
+            'estudiante' => redirect()->route('estudiante.dashboard'),
+            default => view('dashboard'),
+        };
     })->name('dashboard');
 
     Route::view('administrador/dashboard', 'administrador.dashboardAdmin')
@@ -49,6 +53,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('estudiante/dashboard', [EstudiantePanelController::class, 'dashboard'])
         ->middleware('role:Estudiante')
         ->name('estudiante.dashboard');
+    Route::get('estudiante/boletin/{estudianteId?}', [EstudiantePanelController::class, 'boletin'])
+        ->whereNumber('estudianteId')
+        ->middleware('role:Estudiante')
+        ->name('estudiante.boletin');
+
+    Route::get('estudiante/asignaturas/{asignatura}', [EstudiantePanelController::class, 'asignaturaShow'])
+        ->middleware('role:Estudiante')
+        ->name('estudiante.asignaturas.show');
 
     Route::middleware('role:Administrador,Administrativo')->prefix('administrador')->group(function () {
         Route::resource('acudientes', AcudienteController::class);
@@ -68,6 +80,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('usuarios/{id}/password', [UserController::class, 'updatePassword'])->name('usuarios.updatePassword');
     });
 
+    Route::middleware('role:Administrador')->prefix('administrador')->group(function () {
+        Route::resource('cargas', CargaController::class);
+    });
+
     Route::middleware('role:Administrador,Administrativo')->prefix('administrador')->group(function () {
         Route::resource('acudientes', AcudienteController::class);
         Route::resource('estudiantes', EstudianteController::class);
@@ -77,6 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:Administrador,Administrativo')->prefix('administrativo')->name('administrativo.')->group(function () {
         Route::resource('usuarios', AdministrativoUsuarioController::class);
         Route::get('solicitudes', [SolicitudController::class, 'index'])->name('solicitudes.index');
+        Route::patch('solicitudes/{solicitud}/estado', [SolicitudController::class, 'updateStatus'])->name('solicitudes.estado');
         Route::get('solicitudes/exportar-estudiantes', [SolicitudController::class, 'exportStudents'])->name('solicitudes.export');
         Route::get('archivos-excel', [SolicitudController::class, 'files'])->name('archivos-excel.index');
         Route::post('solicitudes/archivos', [SolicitudController::class, 'upload'])->name('solicitudes.archivos.store');
@@ -84,13 +101,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('solicitudes/archivos/{archivo}', [SolicitudController::class, 'destroyFile'])->name('solicitudes.archivos.destroy');
     });
 
-    // Portal del profesor: acceso de solo consulta a la información
-    // académica que necesita un docente (no puede crear, editar ni borrar).
+    // El profesor gestiona actividades y notas únicamente dentro de sus cargas académicas.
     Route::middleware('role:Profesor')->prefix('profesor')->name('profesor.')->group(function () {
         Route::get('dashboard', [ProfesorPanelController::class, 'dashboard'])->name('dashboard');
 
         Route::get('cursos', [ProfesorPanelController::class, 'cursos'])->name('cursos.index');
         Route::get('cursos/{curso}', [ProfesorPanelController::class, 'cursoShow'])->name('cursos.show');
+        Route::get('cursos/{curso}/actividades', [ProfesorActividadController::class, 'index'])
+            ->name('cursos.actividades.index');
+        Route::get('cursos/{curso}/cargas/{carga}/actividades/create', [ProfesorActividadController::class, 'create'])
+            ->name('cursos.cargas.actividades.create');
+        Route::post('cursos/{curso}/cargas/{carga}/actividades', [ProfesorActividadController::class, 'store'])
+            ->name('cursos.cargas.actividades.store');
+        Route::get('cursos/{curso}/cargas/{carga}/actividades/{actividad}/edit', [ProfesorActividadController::class, 'edit'])
+            ->name('cursos.cargas.actividades.edit');
+        Route::put('cursos/{curso}/cargas/{carga}/actividades/{actividad}', [ProfesorActividadController::class, 'update'])
+            ->name('cursos.cargas.actividades.update');
+        Route::delete('cursos/{curso}/cargas/{carga}/actividades/{actividad}', [ProfesorActividadController::class, 'destroy'])
+            ->name('cursos.cargas.actividades.destroy');
+        Route::get('cursos/{curso}/cargas/{carga}/planilla', [ProfesorActividadController::class, 'planilla'])
+            ->name('cursos.cargas.planilla');
+        Route::put('cursos/{curso}/cargas/{carga}/planilla', [ProfesorActividadController::class, 'guardarPlanilla'])
+            ->name('cursos.cargas.planilla.update');
 
         Route::get('estudiantes', [ProfesorPanelController::class, 'estudiantes'])->name('estudiantes.index');
         Route::get('estudiantes/{estudiante}', [ProfesorPanelController::class, 'estudianteShow'])->name('estudiantes.show');

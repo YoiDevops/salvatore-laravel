@@ -35,12 +35,16 @@
                     <a href="{{ route('profesor.indicadores.show', $indicador->id_indicador) }}" wire:navigate class="flex items-center justify-between gap-4 p-5 transition hover:bg-[#fffaf0]">
                         <div>
                             <p class="font-medium text-zinc-800 dark:text-zinc-100">{{ $indicador->descripcion_logro }}</p>
-                            <p class="mt-1 text-xs text-zinc-500">{{ $indicador->periodo->nombre_periodo ?? 'Sin periodo' }} &middot; {{ $indicador->escalaValoracion->nombre_desempeno ?? 'Sin escala' }}</p>
+                            <p class="mt-1 text-xs text-zinc-500">{{ $indicador->periodo->nombre_periodo ?? 'Sin periodo' }}</p>
                         </div>
                         <flux:icon name="chevron-right" class="size-4 shrink-0 text-zinc-400" />
                     </a>
                 @empty
-                    <p class="p-6 text-center text-sm text-zinc-500">Esta asignatura aún no tiene indicadores de logro registrados.</p>
+                    <x-profesor.empty-state
+                        icon="chart-bar"
+                        title="Sin indicadores de logro"
+                        description="Los indicadores de esta asignatura aparecerán aquí cuando estén disponibles."
+                    />
                 @endforelse
             </div>
         </div>

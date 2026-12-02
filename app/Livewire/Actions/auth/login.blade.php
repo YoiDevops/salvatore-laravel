@@ -1,75 +1,326 @@
 <?php
 
+use App\Mail\PasswordChanged;
+use App\Mail\PasswordRecoveryCode;
+use App\Models\Solicitud;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 new #[Layout('layouts.auth')] class extends Component {
-    public string $usuario = '';
-    public string $password = '';
+    public bool $recoveryOpen = false;
+    public int $recoveryStep = 1;
+    public string $recoveryEmail = '';
+    public string $recoveryDocument = '';
+    public string $recoveryCode = '';
+    public string $newPassword = '';
+    public string $newPasswordConfirmation = '';
+    public string $recoveryNotice = '';
+    public string $recoveryError = '';
+    public string $recoverySuccess = '';
 
-    public function login(): void
+    public function mount(): void
+    {
+        $this->recoveryOpen = request()->boolean('recuperar');
+    }
+
+    public function openRecovery(): void
+    {
+        $this->resetRecoveryState();
+        $this->recoverySuccess = '';
+        $this->recoveryOpen = true;
+    }
+
+    public function closeRecovery(): void
+    {
+        $this->recoveryOpen = false;
+        $this->resetRecoveryState();
+        Cache::forget($this->recoveryCacheKey());
+    }
+
+    public function sendRecoveryCode(): void
     {
         $this->validate([
-            'usuario' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'recoveryEmail' => ['required', 'email', 'max:100'],
+            'recoveryDocument' => ['nullable', 'string', 'max:30'],
+        ], [], [
+            'recoveryEmail' => 'correo electrónico',
+            'recoveryDocument' => 'número de documento',
         ]);
 
-        $usernameColumn = Schema::hasColumn('users', 'usuario') ? 'usuario' : 'name';
-        $emailColumn = Schema::hasColumn('users', 'correo') ? 'correo' : 'email';
-        $user = User::where($usernameColumn, $this->usuario)
-            ->orWhere($emailColumn, $this->usuario)
-            ->first();
+        $email = mb_strtolower(trim($this->recoveryEmail));
+        $document = trim($this->recoveryDocument);
+        $throttleKey = $this->recoveryThrottleKey($email);
+        $ipThrottleKey = $this->recoveryIpThrottleKey();
 
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)
+            || RateLimiter::tooManyAttempts($ipThrottleKey, 20)) {
+            $this->recoveryStep = 2;
+            $this->recoveryNotice = $this->genericRecoveryNotice();
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 3600);
+        RateLimiter::hit($ipThrottleKey, 3600);
+
+        $resendKey = $this->recoveryResendKey($email);
+        if (RateLimiter::tooManyAttempts($resendKey, 1)) {
+            $this->recoveryStep = 2;
+            $this->recoveryNotice = $this->genericRecoveryNotice();
+
+            return;
+        }
+        RateLimiter::hit($resendKey, 60);
+
+        $this->recoveryEmail = $email;
+        $this->recoveryDocument = $document;
+        $this->recoveryStep = 2;
+        $this->recoveryNotice = $this->genericRecoveryNotice();
+        $this->recoveryError = '';
+
+        $user = $this->findRecoveryAccount($email, $document);
         if (! $user) {
-            $this->addError('usuario', 'Las credenciales no coinciden con nuestros registros.');
+            Cache::forget($this->recoveryCacheKey());
+
             return;
         }
 
-        $status = $user->status ?? $user->estado;
-        if ($status !== null && $status !== 'Activo') {
-            $this->addError('usuario', 'El usuario se encuentra inactivo.');
-            return;
-        }
-
-        $loginColumn = filter_var($this->usuario, FILTER_VALIDATE_EMAIL)
-            ? $emailColumn
-            : $usernameColumn;
-
-        $password = $user->getRawOriginal('password');
-        $validPassword = false;
+        $code = (string) random_int(100000, 999999);
+        $expiresAt = now()->addMinutes(15);
+        Cache::put($this->recoveryCacheKey(), [
+            'user_id' => $user->id_users,
+            'email' => $email,
+            'code_hash' => Hash::make($code),
+            'expires_at' => $expiresAt->timestamp,
+            'attempts' => 0,
+            'verified' => false,
+        ], $expiresAt);
 
         try {
-            $validPassword = Hash::check($this->password, $password);
-        } catch (RuntimeException) {
-            $validPassword = password_verify($this->password, $password)
-                || hash_equals((string) $password, $this->password);
-
-            if ($validPassword) {
-                $user->forceFill(['password' => Hash::make($this->password)])->save();
-            }
+            Mail::to($email)->send(new PasswordRecoveryCode($code));
+        } catch (\Throwable $exception) {
+            report($exception);
         }
+    }
 
-        if (! $validPassword) {
-            $this->addError('usuario', 'Las credenciales no coinciden con nuestros registros.');
+    public function resendRecoveryCode(): void
+    {
+        $this->sendRecoveryCode();
+    }
+
+    public function verifyRecoveryCode(): void
+    {
+        $this->validate([
+            'recoveryCode' => ['required', 'digits:6'],
+        ], [], [
+            'recoveryCode' => 'código de verificación',
+        ]);
+
+        $lock = Cache::lock($this->recoveryCacheKey().':verify-code', 10);
+        if (! $lock->get()) {
+            $this->recoveryError = 'La verificación ya está en proceso. Espera un momento e inténtalo de nuevo.';
+
             return;
         }
 
-        Auth::login($user);
+        try {
+            $record = Cache::get($this->recoveryCacheKey());
+            if (! is_array($record) || ($record['expires_at'] ?? 0) <= now()->timestamp || ($record['verified'] ?? false)) {
+                Cache::forget($this->recoveryCacheKey());
+                $this->recoveryError = 'El código no es válido o venció. Solicita uno nuevo para continuar.';
 
-        request()->session()->regenerate();
+                return;
+            }
 
-        $role = strtolower($user->effective_role);
-        $this->redirect(match ($role) {
-            'administrador' => '/administrador/dashboard',
-            'administrativo' => '/administrativo/dashboard',
-            'profesor', '2' => '/profesor/dashboard',
-            'estudiante', '3' => '/estudiante/dashboard',
-            default => '/',
-        });
+            $record['attempts'] = ($record['attempts'] ?? 0) + 1;
+            $remainingSeconds = max(1, $record['expires_at'] - now()->timestamp);
+
+            if (! Hash::check($this->recoveryCode, $record['code_hash'])) {
+                if ($record['attempts'] >= 5) {
+                    Cache::forget($this->recoveryCacheKey());
+                    $this->recoveryError = 'Se agotaron los intentos. Solicita un nuevo código para continuar.';
+
+                    return;
+                }
+
+                Cache::put($this->recoveryCacheKey(), $record, now()->addSeconds($remainingSeconds));
+                $this->recoveryError = 'El código ingresado no coincide. Revisa el correo e inténtalo de nuevo.';
+
+                return;
+            }
+
+            $record['verified'] = true;
+            Cache::put($this->recoveryCacheKey(), $record, now()->addSeconds($remainingSeconds));
+            $this->recoveryStep = 3;
+            $this->recoveryError = '';
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function updateRecoveredPassword(): void
+    {
+        $this->validate([
+            'newPassword' => ['required', 'string', Password::min(12), 'same:newPasswordConfirmation'],
+            'newPasswordConfirmation' => ['required', 'string'],
+        ], [
+            'newPassword.min' => 'La contraseña debe tener al menos 12 caracteres.',
+            'newPassword.same' => 'Las contraseñas no coinciden.',
+        ], [
+            'newPassword' => 'nueva contraseña',
+            'newPasswordConfirmation' => 'confirmación de contraseña',
+        ]);
+
+        $lock = Cache::lock($this->recoveryCacheKey().':password-update', 15);
+        if (! $lock->get()) {
+            $this->recoveryError = 'El cambio ya se está procesando. Espera un momento e inténtalo de nuevo.';
+
+            return;
+        }
+
+        try {
+            $record = Cache::get($this->recoveryCacheKey());
+            if (! is_array($record)
+                || ! ($record['verified'] ?? false)
+                || ($record['expires_at'] ?? 0) <= now()->timestamp) {
+                Cache::forget($this->recoveryCacheKey());
+                $this->recoveryStep = 2;
+                $this->recoveryError = 'La verificación venció. Solicita y confirma un nuevo código.';
+
+                return;
+            }
+
+            $user = User::query()
+                ->whereKey($record['user_id'])
+                ->where('email', $record['email'])
+                ->first();
+
+            if (! $user) {
+                Cache::forget($this->recoveryCacheKey());
+                $this->recoveryError = 'No fue posible completar el cambio. Solicita un nuevo código.';
+
+                return;
+            }
+
+            $user->forceFill([
+                'password' => Hash::make($this->newPassword),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            if (config('session.driver') === 'database'
+                && Schema::hasTable(config('session.table', 'sessions'))) {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->id_users)
+                    ->delete();
+            }
+
+            Cache::forget($this->recoveryCacheKey());
+
+            $noticeEmailSent = true;
+            try {
+                Mail::to($user->email)->send(new PasswordChanged());
+            } catch (\Throwable $exception) {
+                report($exception);
+                $noticeEmailSent = false;
+            }
+        } finally {
+            $lock->release();
+        }
+
+        $this->closeRecovery();
+        $this->recoverySuccess = $noticeEmailSent
+            ? 'Tu contraseña fue actualizada. Ya puedes ingresar con la nueva contraseña.'
+            : 'Tu contraseña fue actualizada, pero no se pudo enviar el aviso por correo. Ya puedes ingresar con la nueva contraseña.';
+    }
+
+    private function findRecoveryAccount(string $email, string $document): ?User
+    {
+        $approvedRequests = Solicitud::query()
+            ->where('estado', Solicitud::ESTADO_APROBADO)
+            ->whereRaw('LOWER(TRIM(acudiente_correo)) = ?', [$email])
+            ->when($document !== '', fn ($query) => $query->where('estudiante_numero_documento', $document))
+            ->get();
+
+        if ($document !== '') {
+            $linkedUsers = $approvedRequests->pluck('id_usuario')->filter()->unique()->values();
+            if ($linkedUsers->count() > 1) {
+                return null;
+            }
+
+            $user = $linkedUsers->isNotEmpty()
+                ? User::query()->find($linkedUsers->first())
+                : User::query()
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
+                    ->whereHas('estudiante', fn ($query) => $query->where('documento_identidad', $document))
+                    ->first();
+
+            return $user && mb_strtolower($user->email) === $email ? $user : null;
+        }
+
+        $linkedUsers = $approvedRequests->pluck('id_usuario')->filter()->unique()->values();
+        $documentCount = $approvedRequests->pluck('estudiante_numero_documento')->filter()->unique()->count();
+
+        if ($linkedUsers->count() > 1 || $documentCount > 1) {
+            return null;
+        }
+
+        if ($linkedUsers->isNotEmpty()) {
+            return User::query()->find($linkedUsers->first());
+        }
+
+        return User::query()
+            ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
+            ->first();
+    }
+
+    private function recoveryCacheKey(): string
+    {
+        return 'password-recovery:'.hash_hmac('sha256', session()->getId(), (string) config('app.key'));
+    }
+
+    private function recoveryThrottleKey(string $email): string
+    {
+        return 'password-recovery:request:'.hash('sha256', $email.'|'.request()->ip());
+    }
+
+    private function recoveryResendKey(string $email): string
+    {
+        return 'password-recovery:resend:'.hash('sha256', $email.'|'.request()->ip());
+    }
+
+    private function recoveryIpThrottleKey(): string
+    {
+        return 'password-recovery:ip:'.hash('sha256', (string) request()->ip());
+    }
+
+    private function genericRecoveryNotice(): string
+    {
+        return 'Si los datos corresponden a una cuenta registrada, enviaremos un código de verificación al correo indicado. Si no lo recibes, revisa los datos o vuelve a solicitarlo después de un momento.';
+    }
+
+    private function resetRecoveryState(): void
+    {
+        $this->reset([
+            'recoveryStep',
+            'recoveryEmail',
+            'recoveryDocument',
+            'recoveryCode',
+            'newPassword',
+            'newPasswordConfirmation',
+            'recoveryNotice',
+            'recoveryError',
+        ]);
+        $this->recoveryStep = 1;
+        $this->resetValidation();
     }
 }; ?>
 
@@ -144,35 +395,43 @@ new #[Layout('layouts.auth')] class extends Component {
             </div>
 
             <!-- Formulario -->
-            <form wire:submit="login" class="space-y-5">
+            <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
+                @csrf
                 <!-- Campo Usuario o Correo -->
                 <div>
-                    <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
-                        Usuario o correo
+                    <label for="email" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
+                        Número de documento
                     </label>
                     <input 
+                        id="email"
+                        name="email"
                         type="text" 
-                        wire:model="usuario" 
                         required 
                         autofocus
-                        placeholder="ejemplo@colegio.edu.co"
+                        autocomplete="username"
+                        value="{{ old('email') }}"
+                        aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                        placeholder="Escribe tu número de documento"
                         class="w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] dark:focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 transition-all text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500"
                     >
-                    @error('usuario') 
-                        <span class="text-xs text-red-500 dark:text-red-400 mt-1.5 block font-medium">{{ $message }}</span> 
+                    @error('email')
+                        <span id="login-identifier-error" class="text-xs text-red-500 dark:text-red-400 mt-1.5 block font-medium">{{ $message }}</span>
                     @enderror
                 </div>
 
                 <!-- Campo Contraseña -->
                 <div x-data="{ showPassword: false }">
-                    <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
+                    <label for="password" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">
                         Contraseña
                     </label>
                     <div class="relative">
                         <input 
+                            id="password"
+                            name="password"
                             :type="showPassword ? 'text' : 'password'"
-                            wire:model="password" 
                             required
+                            autocomplete="current-password"
+                            aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
                             placeholder="••••••••"
                             class="w-full pr-11 px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] dark:focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 transition-all text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500"
                         >
@@ -206,9 +465,169 @@ new #[Layout('layouts.auth')] class extends Component {
                 </button>
             </form>
 
+            <div class="mt-3 text-center">
+                <button
+                    type="button"
+                    wire:click="openRecovery"
+                    class="rounded-lg px-3 py-2 text-sm font-medium text-amber-800 underline-offset-4 transition hover:text-amber-950 hover:underline focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 dark:text-amber-300 dark:hover:text-amber-200"
+                    aria-haspopup="dialog"
+                >
+                    ¿Olvidaste tu contraseña?
+                </button>
+            </div>
+
+            @if ($recoverySuccess !== '')
+                <div role="status" aria-live="polite" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    {{ $recoverySuccess }}
+                </div>
+            @endif
+
             <div class="mt-8 pt-6 border-t border-stone-200/80 dark:border-stone-700/80 text-center">
                 <p class="text-xs text-stone-400 dark:text-stone-500">&copy; {{ date('Y') }} Salvatore</p>
             </div>
         </div>
+
+        @if ($recoveryOpen)
+            <div
+                wire:keydown.escape.window="closeRecovery"
+                class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-stone-950/65 px-4 py-6 backdrop-blur-sm"
+                wire:click.self="closeRecovery"
+                x-data
+                x-init="$nextTick(() => $el.querySelector('input:not([type=hidden])')?.focus())"
+                @keydown.tab="
+                    const focusable = [...$el.querySelectorAll('button:not([disabled]), input:not([disabled])')];
+                    if (!focusable.length) return;
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+                "
+            >
+                <section
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="password-recovery-title"
+                    class="my-auto w-full max-w-lg rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-5 shadow-2xl dark:border-stone-700 dark:bg-stone-900 sm:p-7"
+                >
+                    <div class="mb-5 flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400">Recuperación segura</p>
+                            <h2 id="password-recovery-title" class="mt-1 text-xl font-bold text-stone-900 dark:text-stone-100">
+                                @if ($recoveryStep === 1)
+                                    Recupera tu contraseña
+                                @elseif ($recoveryStep === 2)
+                                    Confirma tu identidad
+                                @else
+                                    Crea una nueva contraseña
+                                @endif
+                            </h2>
+                        </div>
+                        <button
+                            type="button"
+                            wire:click="closeRecovery"
+                            class="rounded-lg p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white"
+                            aria-label="Cerrar recuperación de contraseña"
+                        >
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <ol class="mb-5 grid grid-cols-3 gap-2 text-center text-xs font-medium">
+                        @foreach (['Identificación', 'Código', 'Contraseña'] as $step => $label)
+                            <li class="rounded-lg px-2 py-2 {{ $recoveryStep === $step + 1 ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400' }}">
+                                {{ $step + 1 }}. {{ $label }}
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    @if ($recoveryNotice !== '')
+                        <p role="status" aria-live="polite" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                            {{ $recoveryNotice }}
+                        </p>
+                    @endif
+
+                    @if ($recoveryError !== '')
+                        <p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                            {{ $recoveryError }}
+                        </p>
+                    @endif
+
+                    @if ($recoveryStep === 1)
+                        <form wire:submit="sendRecoveryCode" class="space-y-4">
+                            <p class="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                                Escribe el correo registrado. Si se usa para más de un estudiante, agrega también el documento para identificar la cuenta.
+                            </p>
+                            <div>
+                                <label for="recovery-email" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-200">Correo electrónico</label>
+                                <input id="recovery-email" type="email" wire:model="recoveryEmail" autocomplete="email" required maxlength="100" class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100" />
+                                @error('recoveryEmail') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="recovery-document" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-200">Número de documento <span class="font-normal text-stone-500">(opcional)</span></label>
+                                <input id="recovery-document" type="text" wire:model="recoveryDocument" autocomplete="off" maxlength="30" class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100" />
+                                @error('recoveryDocument') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <button type="submit" wire:loading.attr="disabled" wire:target="sendRecoveryCode" class="w-full rounded-xl bg-[#D4A017] px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-[#B8860B] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 disabled:opacity-60">
+                                <span wire:loading.remove wire:target="sendRecoveryCode">Enviar código</span>
+                                <span wire:loading wire:target="sendRecoveryCode">Procesando...</span>
+                            </button>
+                        </form>
+                    @elseif ($recoveryStep === 2)
+                        <form wire:submit="verifyRecoveryCode" class="space-y-4">
+                            <p class="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                                Si los datos corresponden a una cuenta registrada, recibirás un código de 6 dígitos. Vence en 15 minutos; nunca lo compartas. Puedes solicitar otro después de 60 segundos.
+                            </p>
+                            <div>
+                                <label for="recovery-code" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-200">Código de verificación</label>
+                                <input id="recovery-code" type="text" inputmode="numeric" pattern="[0-9]{6}" wire:model="recoveryCode" autocomplete="one-time-code" maxlength="6" required class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-center font-mono text-xl tracking-[0.35em] text-stone-900 outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100" aria-describedby="recovery-code-help" />
+                                <p id="recovery-code-help" class="mt-1 text-xs text-stone-500 dark:text-stone-400">Ingresa los 6 números que recibiste por correo.</p>
+                                @error('recoveryCode') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <button type="submit" wire:loading.attr="disabled" wire:target="verifyRecoveryCode" class="w-full rounded-xl bg-[#D4A017] px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-[#B8860B] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 disabled:opacity-60">
+                                <span wire:loading.remove wire:target="verifyRecoveryCode">Verificar código</span>
+                                <span wire:loading wire:target="verifyRecoveryCode">Verificando...</span>
+                            </button>
+                        </form>
+                        <div class="mt-3 text-center">
+                            <button type="button" wire:click="resendRecoveryCode" wire:loading.attr="disabled" wire:target="resendRecoveryCode" class="rounded-lg px-3 py-2 text-sm font-medium text-amber-800 underline-offset-4 hover:underline disabled:opacity-60 dark:text-amber-300">
+                                Reenviar código (disponible después de 60 segundos)
+                            </button>
+                        </div>
+                    @else
+                        <form wire:submit="updateRecoveredPassword" class="space-y-4">
+                            <p class="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                                Elige una contraseña de al menos 12 caracteres y confírmala para guardar el cambio.
+                            </p>
+                            <div x-data="{ visible: false }">
+                                <label for="new-password" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-200">Nueva contraseña</label>
+                                <div class="relative">
+                                    <input id="new-password" :type="visible ? 'text' : 'password'" wire:model="newPassword" autocomplete="new-password" required class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 pr-14 text-base text-stone-900 outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100" />
+                                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 right-2 rounded-lg px-2 text-sm font-medium text-amber-800 hover:underline focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 dark:text-amber-300" :aria-label="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                                        <span x-text="visible ? 'Ocultar' : 'Ver'"></span>
+                                    </button>
+                                </div>
+                                @error('newPassword') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <div x-data="{ visible: false }">
+                                <label for="new-password-confirmation" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-200">Confirmar contraseña</label>
+                                <div class="relative">
+                                    <input id="new-password-confirmation" :type="visible ? 'text' : 'password'" wire:model="newPasswordConfirmation" autocomplete="new-password" required class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 pr-14 text-base text-stone-900 outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/20 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100" />
+                                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 right-2 rounded-lg px-2 text-sm font-medium text-amber-800 hover:underline focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 dark:text-amber-300" :aria-label="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                                        <span x-text="visible ? 'Ocultar' : 'Ver'"></span>
+                                    </button>
+                                </div>
+                                @error('newPasswordConfirmation') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <button type="submit" wire:loading.attr="disabled" wire:target="updateRecoveredPassword" class="w-full rounded-xl bg-[#D4A017] px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-[#B8860B] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/50 disabled:opacity-60">
+                                <span wire:loading.remove wire:target="updateRecoveredPassword">Guardar nueva contraseña</span>
+                                <span wire:loading wire:target="updateRecoveredPassword">Guardando...</span>
+                            </button>
+                        </form>
+                    @endif
+                </section>
+            </div>
+        @endif
     </div>
 </div>

@@ -15,12 +15,12 @@
             'placeholder' => 'Código, descripción, asignatura o periodo...',
             'filterFields' => [
                 ['name' => 'periodo', 'label' => 'Periodo', 'options' => $periodos->pluck('nombre_periodo', 'id_periodo')->all()],
-                ['name' => 'escala', 'label' => 'Escala', 'options' => $escalas->pluck('nombre_desempeno', 'id_escala')->all()],
             ],
         ])
 
         <div class="rounded-2xl border border-[#d8dee8] bg-white shadow-[0_8px_24px_rgba(16,33,59,0.07)] dark:border-zinc-800 dark:bg-zinc-900">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" role="region" aria-label="Listado de indicadores; desliza horizontalmente para ver más columnas" tabindex="0">
+                <p class="mb-2 px-4 pt-4 text-xs text-zinc-500 lg:hidden dark:text-zinc-400">Desliza la tabla hacia los lados para ver todas las columnas.</p>
                 <table class="w-full text-left text-sm">
                     <thead class="bg-zinc-50 dark:bg-zinc-800/60">
                         <tr>
@@ -28,7 +28,6 @@
                             <th class="p-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Descripción</th>
                             <th class="p-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Asignatura</th>
                             <th class="p-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Periodo</th>
-                            <th class="p-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Escala</th>
                             <th class="p-4 text-xs font-semibold uppercase tracking-wide text-zinc-500 text-right">Acciones</th>
                         </tr>
                     </thead>
@@ -39,14 +38,19 @@
                                 <td class="p-4 max-w-sm truncate text-zinc-600 dark:text-zinc-300">{{ $indicador->descripcion_logro }}</td>
                                 <td class="p-4 text-zinc-600 dark:text-zinc-300">{{ $indicador->asignatura->nombre_asignatura ?? 'N/D' }}</td>
                                 <td class="p-4 text-zinc-600 dark:text-zinc-300">{{ $indicador->periodo->nombre_periodo ?? 'N/D' }}</td>
-                                <td class="p-4 text-zinc-600 dark:text-zinc-300">{{ $indicador->escalaValoracion->nombre_desempeno ?? 'N/D' }}</td>
                                 <td class="p-4 text-right">
                                     <flux:button class="crud-action-button" size="sm" href="{{ route('profesor.indicadores.show', $indicador->id_indicador) }}" wire:navigate>Ver</flux:button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 text-center text-zinc-500">No hay indicadores de logro registrados.</td>
+                                <td colspan="5" class="p-0">
+                                    <x-profesor.empty-state
+                                        icon="chart-bar"
+                                        title="Sin indicadores registrados"
+                                        description="Los indicadores de aprendizaje aparecerán aquí cuando estén disponibles."
+                                    />
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

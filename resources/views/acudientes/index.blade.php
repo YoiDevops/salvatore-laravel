@@ -17,7 +17,8 @@
     'filterOptions' => $parentescos->mapWithKeys(fn ($parentesco) => [$parentesco => $parentesco])->all(),
 ])
 
-<div class="bg-white rounded-lg shadow overflow-x-auto">
+<div class="bg-white rounded-lg shadow overflow-x-auto" role="region" aria-label="Listado de acudientes; desliza horizontalmente para ver más columnas" tabindex="0">
+    <p class="mb-2 px-4 pt-4 text-xs text-gray-500 lg:hidden">Desliza la tabla hacia los lados para ver todas las columnas.</p>
     <table class="w-full text-left border-collapse">
         <thead class="bg-gray-50 border-b">
             <tr>
@@ -42,7 +43,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('acudientes.show', [$acudiente->id_acudiente ?? $acudiente->id]) }}" class="crud-action-button">Ver</a>
                     <a href="{{ route('acudientes.edit', [$acudiente->id_acudiente ?? $acudiente->id]) }}" class="crud-action-button">Editar</a>
-                    <form action="{{ route('acudientes.destroy', [$acudiente->id_acudiente ?? $acudiente->id]) }}" method="POST" onsubmit="return confirm('¿Está seguro de eliminar este acudiente?');" class="inline-flex">
+                    <form action="{{ route('acudientes.destroy', [$acudiente->id_acudiente ?? $acudiente->id]) }}" method="POST" class="inline-flex" data-confirm-title="Eliminar acudiente" data-confirm-message="Se eliminará el registro de {{ $acudiente->nombres_acudiente }} {{ $acudiente->apellidos_acudiente }}. Esta acción no se puede deshacer." data-confirm-label="Eliminar" data-confirm-tone="danger">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="crud-action-button-danger">Eliminar</button>

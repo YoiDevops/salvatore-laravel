@@ -24,12 +24,16 @@
                     <a href="{{ route('profesor.cursos.show', $curso->id_curso) }}" wire:navigate class="flex items-center justify-between gap-4 p-5 transition hover:bg-[#fffaf0]">
                         <div>
                             <p class="font-medium text-zinc-800 dark:text-zinc-100">{{ $curso->nombre_curso }}</p>
-                            <p class="mt-1 text-xs text-zinc-500">{{ $curso->jornada ?? 'Jornada N/D' }} &middot; {{ $curso->estudiantes()->count() }} estudiantes</p>
+                            <p class="mt-1 text-xs text-zinc-500">{{ $curso->jornada ?? 'Jornada N/D' }} &middot; {{ $curso->estudiantes_count }} estudiantes</p>
                         </div>
                         <flux:icon name="chevron-right" class="size-4 shrink-0 text-zinc-400" />
                     </a>
                 @empty
-                    <p class="p-6 text-center text-sm text-zinc-500">Este grado aún no tiene cursos asociados.</p>
+                    <x-profesor.empty-state
+                        icon="rectangle-stack"
+                        title="Sin cursos asociados"
+                        description="Los cursos de este grado aparecerán aquí cuando estén disponibles."
+                    />
                 @endforelse
             </div>
         </div>

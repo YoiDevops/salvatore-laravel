@@ -11,7 +11,7 @@
                 <span class="mt-3 inline-block rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $indicador->tipo_logro }}</span>
             @endif
 
-            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
                 <div class="rounded-xl bg-[#f5f7fa] px-4 py-3 dark:bg-zinc-800">
                     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">Asignatura</p>
                     <p class="mt-1 font-medium text-zinc-800 dark:text-zinc-100">{{ $indicador->asignatura->nombre_asignatura ?? 'N/D' }}</p>
@@ -19,10 +19,6 @@
                 <div class="rounded-xl bg-[#f5f7fa] px-4 py-3 dark:bg-zinc-800">
                     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">Periodo</p>
                     <p class="mt-1 font-medium text-zinc-800 dark:text-zinc-100">{{ $indicador->periodo->nombre_periodo ?? 'N/D' }}</p>
-                </div>
-                <div class="rounded-xl bg-[#f5f7fa] px-4 py-3 dark:bg-zinc-800">
-                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">Escala</p>
-                    <p class="mt-1 font-medium text-zinc-800 dark:text-zinc-100">{{ $indicador->escalaValoracion->nombre_desempeno ?? 'N/D' }}</p>
                 </div>
             </div>
         </div>

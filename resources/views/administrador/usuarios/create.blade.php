@@ -2,6 +2,9 @@
     <flux:main>
         <div class="max-w-xl mx-auto bg-white dark:bg-zinc-900 rounded-lg shadow p-6 border border-zinc-200 dark:border-zinc-800">
             <h1 class="text-xl font-bold mb-4 text-zinc-800 dark:text-zinc-100">Crear Nuevo Usuario</h1>
+            <x-action-help class="mb-4">
+                Escribe el nombre, correo y contraseña de ingreso; el rol define qué secciones podrá usar esta persona.
+            </x-action-help>
 
             <form action="{{ route('usuarios.store') }}" method="POST" class="space-y-4">
                 @csrf
@@ -21,9 +24,9 @@
                     <option value="Inactivo" {{ old('status') == 'Inactivo' ? 'selected' : '' }}>Inactivo</option>
                 </flux:select>
 
-                <div class="flex justify-end gap-2 mt-6">
-                    <flux:button variant="ghost" href="{{ route('usuarios.index') }}">Cancelar</flux:button>
-                    <flux:button type="submit" variant="primary">Guardar Usuario</flux:button>
+                <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <flux:button class="w-full sm:w-auto" variant="ghost" href="{{ route('usuarios.index') }}">Cancelar</flux:button>
+                    <flux:button class="w-full sm:w-auto" type="submit" variant="primary">Guardar Usuario</flux:button>
                 </div>
             </form>
         </div>

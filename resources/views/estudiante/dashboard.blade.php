@@ -142,7 +142,8 @@
         .student-panel {
             position: relative;
             z-index: 2;
-            border: 2px solid #d7c7f0;
+            border: 1px solid #e8d6a8;
+            border-top: 4px solid #d8b85c;
             border-radius: 1rem 2.75rem 1rem 2.75rem;
             box-shadow: 5px 5px 0 rgba(95, 72, 139, .12);
         }
@@ -188,11 +189,13 @@
 
         .student-board > .relative > section:has(.student-subject-grid) > div:first-child {
             border: 0;
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
             padding-bottom: 0;
         }
 
         .student-panel-small {
+            border: 1px solid #e8d6a8;
+            border-top: 3px solid #d8b85c;
             border-radius: .8rem 1.8rem .8rem 1.8rem;
             box-shadow: 3px 3px 0 rgba(95, 72, 139, .1);
         }
@@ -223,12 +226,17 @@
                 <div class="student-subject-grid mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
                     @forelse ($asignaturas as $indice => $asignatura)
                         @php($color = $coloresMaterias[$indice % count($coloresMaterias)])
-                        <article class="student-subject student-panel-small border-2 p-5" style="background: {{ $color['fondo'] }}; border-color: {{ $color['borde'] }}">
-                            <div class="flex items-start justify-between gap-3"><span class="flex size-12 items-center justify-center rounded-xl bg-white/75 text-2xl">{{ $color['icono'] }}</span><span class="rounded-lg bg-white/75 px-2 py-1 text-[11px] font-black" style="color: {{ $color['texto'] }}">MATERIA</span></div>
-                            <h3 class="mt-5 text-xl font-black" style="color: {{ $color['texto'] }}">{{ $asignatura->nombre_asignatura }}</h3>
-                            @if ($asignatura->area?->nombre_area)<p class="mt-2 text-sm font-bold opacity-80" style="color: {{ $color['texto'] }}">&Aacute;rea: {{ $asignatura->area->nombre_area }}</p>@endif
-                            <p class="mt-4 text-xs font-black opacity-70" style="color: {{ $color['texto'] }}">{{ $asignatura->intensidad_horaria }} horas</p>
-                        </article>
+                        <a href="{{ route('estudiante.asignaturas.show', $asignatura->id_asignatura) }}" wire:navigate class="block rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#a98ce3]/50" aria-label="Ver notas de {{ $asignatura->nombre_asignatura }}">
+                            <article class="student-subject student-panel-small border-2 p-5" style="background: {{ $color['fondo'] }}; border-color: #e8d6a8; border-top-color: #d8b85c">
+                                <div class="flex items-start justify-between gap-3"><span class="flex size-12 items-center justify-center rounded-xl bg-white/75 text-2xl">{{ $color['icono'] }}</span><span class="rounded-lg bg-white/75 px-2 py-1 text-[11px] font-black" style="color: {{ $color['texto'] }}">MATERIA</span></div>
+                                <h3 class="mt-5 text-xl font-black" style="color: {{ $color['texto'] }}">{{ $asignatura->nombre_asignatura }}</h3>
+                                @if ($asignatura->area?->nombre_area)<p class="mt-2 text-sm font-bold opacity-80" style="color: {{ $color['texto'] }}">&Aacute;rea: {{ $asignatura->area->nombre_area }}</p>@endif
+                                <p class="mt-4 flex items-center justify-between gap-3 text-xs font-black opacity-70" style="color: {{ $color['texto'] }}">
+                                    <span>{{ $asignatura->intensidad_horaria }} horas</span>
+                                    <span>Ver mis notas <span aria-hidden="true">&rarr;</span></span>
+                                </p>
+                            </article>
+                        </a>
                     @empty
                         <p class="rounded-xl bg-[#f3edff] p-5 font-semibold text-[#69518f] sm:col-span-2 lg:col-span-3">A&uacute;n no hay materias registradas.</p>
                     @endforelse
@@ -239,7 +247,7 @@
                 <section class="student-panel bg-[#fff9df] p-8 text-center">
                     <div class="text-5xl">🧩</div>
                     <h2 class="mt-3 text-2xl font-black text-[#614900]">Falta una pieza</h2>
-                    <p class="mx-auto mt-2 max-w-lg font-semibold leading-6 text-[#806c2f]">Tu usuario est&aacute; listo, pero no hay una ficha de estudiante relacionada en la base de datos.</p>
+                    <p class="mx-auto mt-2 max-w-lg font-semibold leading-6 text-[#806c2f]">Tu cuenta est&aacute; activa. El equipo acad&eacute;mico a&uacute;n debe asignarte un curso y completar tu ficha; cuando lo haga, ver&aacute;s aqu&iacute; tu informaci&oacute;n.</p>
                 </section>
             @else
                 <section class="grid gap-10 lg:grid-cols-[1.25fr_.75fr]">
@@ -265,8 +273,11 @@
 
             <section class="student-panel bg-[#fff2bd] p-6 sm:p-8">
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2><p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Todav&iacute;a no hay notas registradas para mostrar. Cuando existan, aparecer&aacute;n aqu&iacute;.</p></div>
-                    <div class="student-panel-small flex items-center gap-1 bg-[#fff9df] px-5 py-4 text-4xl text-[#d5a928]" aria-label="Sin notas registradas"><span class="opacity-40">★</span><span class="opacity-40">★</span><span class="opacity-40">★</span></div>
+                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2><p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Consulta tus notas por periodo, revisa tus indicadores y descarga una copia para imprimir.</p></div>
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="student-panel-small flex items-center gap-1 bg-[#fff9df] px-5 py-4 text-4xl text-[#d5a928]" aria-hidden="true"><span class="opacity-40">★</span><span class="opacity-40">★</span><span class="opacity-40">★</span></div>
+                        <flux:button href="{{ route('estudiante.boletin') }}" variant="primary">Consultar mi boletín</flux:button>
+                    </div>
                 </div>
             </section>
 

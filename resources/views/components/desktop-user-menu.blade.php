@@ -25,19 +25,22 @@
     </button>
 
     <flux:menu>
-        <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-            <span class="flex size-10 items-center justify-center rounded-full bg-[#efe7d3] text-xs font-semibold text-[#7a5a14] ring-1 ring-[#d4af54] dark:bg-[#3d3522] dark:text-[#f4d688]">
+        <div class="flex items-center gap-3 px-2 py-2 text-start text-sm">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sm font-bold text-sky-700 ring-1 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-200 dark:ring-sky-900">
                 {{ auth()->user()->initials() }}
             </span>
-            <div class="grid flex-1 text-start text-sm leading-tight">
+            <div class="grid min-w-0 flex-1 text-start leading-tight">
                 <flux:heading class="truncate">{{ $nombreCuenta }}</flux:heading>
-                <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                <flux:text class="mt-1 truncate">{{ auth()->user()->email }}</flux:text>
             </div>
         </div>
         <flux:menu.separator />
         <flux:menu.radio.group>
-            <flux:menu.item :href="route($profileRoute)" icon="cog-6-tooth" wire:navigate>
-                Configuración
+            <flux:menu.item :href="route($profileRoute)" icon="user-circle" wire:navigate>
+                Ver mi perfil
+            </flux:menu.item>
+            <flux:menu.item :href="route('security.edit')" icon="shield-check" wire:navigate>
+                Seguridad de la cuenta
             </flux:menu.item>
             <form method="POST" action="{{ route('logout') }}" class="w-full">
                 @csrf

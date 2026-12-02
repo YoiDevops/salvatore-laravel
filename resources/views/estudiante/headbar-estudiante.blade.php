@@ -213,10 +213,18 @@
                 <span aria-hidden="true">⌄</span>
             </button>
             <flux:menu class="student-headbar-account-menu">
-                <div class="px-3 pt-2 text-sm font-black text-[#493769]">{{ $nombrePerfilEstudiante }}</div>
-                <div class="px-3 pb-2 text-xs font-semibold text-[#6b7280]">{{ auth()->user()->email }}</div>
+                <div class="flex items-center gap-3 px-3 py-3">
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sm font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-200">
+                        {{ auth()->user()->initials() }}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">{{ $nombrePerfilEstudiante }}</p>
+                        <p class="truncate text-xs text-stone-500 dark:text-stone-400">{{ auth()->user()->email }}</p>
+                    </div>
+                </div>
                 <flux:menu.separator />
-                <flux:menu.item :href="route('profile.student')" icon="cog-6-tooth" wire:navigate>Configuraci&oacute;n</flux:menu.item>
+                <flux:menu.item :href="route('profile.student')" icon="user-circle" wire:navigate>Ver mi perfil</flux:menu.item>
+                <flux:menu.item :href="route('security.edit')" icon="shield-check" wire:navigate>Seguridad de la cuenta</flux:menu.item>
                 <form method="POST" action="{{ route('logout') }}" class="w-full">
                     @csrf
                     <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">Cerrar sesi&oacute;n</flux:menu.item>

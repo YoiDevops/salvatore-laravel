@@ -10,6 +10,17 @@
 
     <body class="min-h-screen overflow-x-hidden bg-[#f5f6f8] text-[#27313a] dark:bg-[#121212] dark:text-zinc-100">
 
+        @php
+            $rolActual = strtolower((string) auth()->user()?->effective_role);
+            $homeRoute = match ($rolActual) {
+                'profesor' => 'profesor.dashboard',
+                'administrador' => 'dashboardAdmin',
+                'administrativo' => 'dashboardAdministrativo',
+                'estudiante' => 'estudiante.dashboard',
+                default => 'dashboard',
+            };
+        @endphp
+
         <div class="flex min-h-screen w-full">
 
             @php
@@ -19,41 +30,34 @@
 
             <flux:sidebar sticky collapsible="true" persist="false" class="{{ $esPerfilEstudiante ? 'student-profile-sidebar' : '' }} institution-sidebar sticky min-h-screen shrink-0 border-e {{ $esPerfilEstudiante ? 'border-[#d7c7f0] bg-[#fffdf7] text-[#493769]' : 'border-[#d8dee8] bg-white text-[#27313a] dark:border-[#3c4043] dark:bg-[#1e1f20] dark:text-white' }}">
 
-            <flux:sidebar.header>
+            <flux:sidebar.header class="institution-sidebar-header">
 
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate.hover />
+                <x-app-logo :sidebar="true" href="{{ route($homeRoute) }}" wire:navigate.hover />
 
-                <flux:sidebar.collapse class="!ml-auto hidden lg:flex" />
+                <flux:sidebar.toggle class="institution-sidebar-logo-expand-toggle" icon="bars-2" aria-label="Abrir barra lateral" />
+
+                <flux:sidebar.toggle class="ml-auto lg:hidden" icon="x-mark" aria-label="Cerrar menú de navegación" />
+
+                <flux:sidebar.collapse class="!ml-auto hidden lg:flex" aria-label="Contraer la barra lateral" />
 
             </flux:sidebar.header>
 
-
-
-            @php
-                $rolActual = strtolower((string) auth()->user()?->effective_role);
-            @endphp
-
-
-
             <flux:sidebar.nav>
 
-                @if ($rolActual !== 'estudiante')
+                @if (! in_array($rolActual, ['estudiante', 'administrador'], true))
                     <flux:sidebar.group heading="INSTITUCION" class="grid text-[#c7d0df]">
-                        <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate.hover title="Inicio">
+                        <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate.hover>
                             Inicio
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endif
-
-
-
                 @if ($rolActual === 'profesor')
 
                     {{-- GESTION ACADEMICA: todo anidado y escalonado hacia la derecha,
 
                          siempre visible, sin desplegable --}}
 
-                    <flux:sidebar.group heading="GESTION ACADEMICA" class="grid text-[#c7d0df]">
+                    <flux:sidebar.group heading="GESTION ACADEMICA" class="profesor-sidebar-group grid text-[#c7d0df]">
 
                         <flux:sidebar.item icon="squares-2x2" :href="route('profesor.dashboard')" :current="request()->routeIs('profesor.dashboard')" wire:navigate.hover>
 
@@ -98,7 +102,7 @@
 
                             @if (Route::has($routeName))
 
-                                <flux:sidebar.item class="pl-9" icon="{{ $icon }}" :href="route($routeName)" :current="request()->routeIs($routeName.'*')" wire:navigate.hover title="{{ $label }}">
+                                <flux:sidebar.item class="pl-9" icon="{{ $icon }}" :href="route($routeName)" :current="request()->routeIs($routeName.'*')" wire:navigate.hover>
 
                                     {{ $label }}
 
@@ -120,16 +124,12 @@
                         </div>
 
                         @foreach([
-
-                            ['profesor.indicadores.index', 'Indicadores de logro'],
-
-                            ['profesor.escalas.index', 'Escalas de valoracion'],
-
-                        ] as [$routeName, $label])
-
+                            ['profesor.indicadores.index', 'Indicadores de logro', 'chart-bar'],
+                            ['profesor.escalas.index', 'Escalas de valoracion', 'clipboard-document-check'],
+                        ] as [$routeName, $label, $icon])
                             @if (Route::has($routeName))
 
-                                <flux:sidebar.item class="pl-9" icon="clipboard-document-list" :href="route($routeName)" :current="request()->routeIs($routeName.'*')" wire:navigate.hover title="{{ $label }}">
+                                <flux:sidebar.item class="pl-9" icon="{{ $icon }}" :href="route($routeName)" :current="request()->routeIs($routeName.'*')" wire:navigate>
 
                                     {{ $label }}
 
@@ -196,9 +196,8 @@
                                     ['cursos.index', 'Cursos', 'rectangle-stack'],
                                     ['grados.index', 'Grados', 'bookmark'],
                                     ['asignaturas.index', 'Asignaturas', 'book-open'],
+                                    ['cargas.index', 'Cargas académicas', 'clipboard-document-list'],
                                 ]);
-                                 $gestionItems[] = ['administrativo.solicitudes.index', 'Solicitudes', 'inbox-arrow-down'];
-                                 $gestionItems[] = ['administrativo.archivos-excel.index', 'Archivos Excel', 'document-arrow-up'];
                             }
                         @endphp
 
@@ -279,7 +278,7 @@
 
                             @if (Route::has($routeName))
 
-                                <flux:sidebar.item class="pl-9" icon="cog-6-tooth" :href="route($routeName)" :current="request()->routeIs($routeName)" wire:navigate.hover title="{{ $label }}">
+                                <flux:sidebar.item class="pl-9" icon="cog-6-tooth" :href="route($routeName)" :current="request()->routeIs($routeName)" wire:navigate.hover>
 
                                     {{ $label }}
 
@@ -314,62 +313,58 @@
                             Usuarios
                         </flux:sidebar.item>
 
-                        <flux:sidebar.item class="pl-9" icon="inbox-arrow-down" :href="route('administrativo.solicitudes.index')" :current="request()->routeIs('administrativo.solicitudes.*')" wire:navigate.hover>
-                            Solicitudes
+                        <flux:sidebar.item class="pl-9" icon="inbox-arrow-down" :href="route('administrativo.solicitudes.index')" :current="request()->routeIs('administrativo.solicitudes.index')" wire:navigate.hover>
+                            Solicitudes en espera
                         </flux:sidebar.item>
 
-                        <flux:sidebar.item class="pl-9" icon="document-arrow-up" :href="route('administrativo.archivos-excel.index')" :current="request()->routeIs('administrativo.archivos-excel.*')" wire:navigate.hover>
-                            Archivos Excel
+                        <flux:sidebar.item class="pl-9" icon="document-text" :href="route('administrativo.archivos-excel.index')" :current="request()->routeIs('administrativo.archivos-excel.*')" wire:navigate.hover>
+                            Todas las solicitudes
                         </flux:sidebar.item>
+
                     </flux:sidebar.group>
                 @endif
 
             </flux:sidebar.nav>
 
             <div class="institution-sidebar-collapsed-nav" aria-label="Navegacion compacta">
-                @if ($rolActual !== 'estudiante')
+                @if (! in_array($rolActual, ['estudiante', 'administrador'], true))
                     <flux:tooltip content="Inicio" position="right">
-                        <a href="{{ route('dashboard') }}" wire:navigate.hover title="Inicio">
+                        <button type="button" x-on:click="$dispatch('flux-sidebar-toggle')" title="Inicio">
                             <flux:icon name="home" class="size-5" />
-                        </a>
+                        </button>
                     </flux:tooltip>
                 @endif
-
                 @if ($rolActual === 'profesor')
                     <flux:tooltip content="Panel del docente" position="right">
-                        <a href="{{ route('profesor.dashboard') }}" wire:navigate.hover title="Panel del docente">
+                        <button type="button" x-on:click="$dispatch('flux-sidebar-toggle')" title="Panel del docente">
                             <flux:icon name="squares-2x2" class="size-5" />
-                        </a>
+                        </button>
                     </flux:tooltip>
 
                     <flux:tooltip content="Gestion" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Gestion"><flux:icon name="academic-cap" class="size-5" /></span>
+                        <a href="{{ route('profesor.estudiantes.index') }}" wire:navigate title="Estudiantes"><flux:icon name="academic-cap" class="size-5" /></a>
                     </flux:tooltip>
 
                     <flux:tooltip content="Evaluacion" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Evaluacion"><flux:icon name="clipboard-document-list" class="size-5" /></span>
+                        <a href="{{ route('profesor.indicadores.index') }}" wire:navigate title="Indicadores de logro"><flux:icon name="clipboard-document-list" class="size-5" /></a>
                     </flux:tooltip>
                 @elseif ($rolActual === 'administrador')
                     <flux:tooltip content="Panel administrativo" position="right">
-                        <a href="{{ route('dashboardAdmin') }}" wire:navigate.hover title="Panel administrativo">
+                        <button type="button" x-on:click="$dispatch('flux-sidebar-toggle')" title="Panel administrativo">
                             <flux:icon name="squares-2x2" class="size-5" />
-                        </a>
-                    </flux:tooltip>
-
-                    <flux:tooltip content="Gestion institucional" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Gestion institucional"><flux:icon name="shield-check" class="size-5" /></span>
+                        </button>
                     </flux:tooltip>
 
                     <flux:tooltip content="Gestion" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Gestion"><flux:icon name="academic-cap" class="size-5" /></span>
+                        <a href="{{ route('estudiantes.index') }}" wire:navigate title="Estudiantes"><flux:icon name="academic-cap" class="size-5" /></a>
                     </flux:tooltip>
 
                     <flux:tooltip content="Evaluacion" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Evaluacion"><flux:icon name="clipboard-document-list" class="size-5" /></span>
+                        <a href="{{ route('periodos.index') }}" wire:navigate title="Periodos"><flux:icon name="clipboard-document-list" class="size-5" /></a>
                     </flux:tooltip>
 
                     <flux:tooltip content="Administracion" position="right">
-                        <span role="button" tabindex="0" x-on:click="$dispatch('flux-sidebar-toggle')" title="Administracion"><flux:icon name="cog-6-tooth" class="size-5" /></span>
+                        <a href="{{ route('usuarios.index') }}" wire:navigate title="Usuarios"><flux:icon name="cog-6-tooth" class="size-5" /></a>
                     </flux:tooltip>
                 @elseif ($rolActual === 'estudiante')
                     <flux:tooltip content="Mi espacio" position="right">
@@ -379,14 +374,14 @@
                     </flux:tooltip>
                 @elseif ($rolActual === 'administrativo')
                     <flux:tooltip content="Panel del administrativo" position="right">
-                        <a href="{{ route('dashboardAdministrativo') }}" wire:navigate.hover title="Panel del administrativo">
+                        <button type="button" x-on:click="$dispatch('flux-sidebar-toggle')" title="Panel del administrativo">
                             <flux:icon name="squares-2x2" class="size-5" />
-                        </a>
+                        </button>
                     </flux:tooltip>
                     <flux:tooltip content="Usuarios" position="right">
-                        <a href="{{ route('administrativo.usuarios.index') }}" wire:navigate.hover title="Usuarios">
+                        <button type="button" x-on:click="$dispatch('flux-sidebar-toggle')" title="Usuarios">
                             <flux:icon name="users" class="size-5" />
-                        </a>
+                        </button>
                     </flux:tooltip>
                 @endif
             </div>
@@ -397,25 +392,6 @@
 
 
 
-            <flux:sidebar.nav class="border-t border-white/10 pt-4">
-
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank" title="Ayuda del sistema">
-
-                    Ayuda del sistema
-
-                </flux:sidebar.item>
-
-
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank" title="Documentacion">
-
-                    Documentacion
-
-                </flux:sidebar.item>
-
-            </flux:sidebar.nav>
-
-
 
             </flux:sidebar>
 
@@ -423,7 +399,9 @@
 
         <div data-profile-scroll-header class="hidden border-b border-[#d8dee8] bg-[#f3f4f5] px-4 py-3 shadow-sm lg:flex dark:border-[#3c4043] dark:bg-[#1e1f20]">
 
+            @if (! request()->routeIs('profile.edit'))
             <flux:sidebar.toggle class="institution-sidebar-expand-toggle" icon="bars-2" aria-label="Abrir barra lateral" />
+            @endif
 
             <div class="ml-auto flex items-center gap-3">
                 <x-desktop-user-menu />
@@ -434,7 +412,9 @@
 
                 <flux:header data-profile-scroll-header class="lg:hidden">
 
-            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+            @if (! request()->routeIs('profile.edit'))
+            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Abrir o cerrar el menú de navegación" />
+            @endif
 
 
 
@@ -537,11 +517,11 @@
             </flux:dropdown>
 
                 </flux:header>
-
                 <div class="min-w-0 flex-1">
                     {{ $slot }}
                 </div>
 
+                @if (strtolower((string) auth()->user()?->effective_role) !== 'profesor')
                 <footer class="app-footer mt-auto w-full">
                     <div class="app-footer-inner">
                         <div class="app-footer-brand">
@@ -583,6 +563,7 @@
                         © {{ date('Y') }} Institución Salvatore. Todos los derechos reservados.
                     </div>
                 </footer>
+                @endif
             </div>
 
         </div>

@@ -5,7 +5,7 @@
                 <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Gestión de Usuarios</h1>
                 <p class="text-sm text-zinc-500">Administración de cuentas registradas en la plataforma.</p>
             </div>
-            <flux:button class="w-full sm:w-auto" variant="primary" icon="plus" href="{{ route('usuarios.create') }}">
+            <flux:button class="w-full sm:w-auto" variant="primary" icon="plus" href="{{ route('usuarios.create') }}" aria-label="Agregar una cuenta de usuario">
                 Agregar Usuario
             </flux:button>
         </div>
@@ -17,7 +17,8 @@
                 'filterOptions' => ['Activo' => 'Activo', 'Inactivo' => 'Inactivo'],
             ])
 
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" role="region" aria-label="Listado de usuarios; desliza horizontalmente para ver más columnas" tabindex="0">
+                <p class="mb-2 text-xs text-zinc-500 lg:hidden dark:text-zinc-400">Desliza la tabla hacia los lados para ver todas las columnas.</p>
                 <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-300">
                     <thead class="bg-zinc-100 dark:bg-zinc-800 uppercase text-xs">
                         <tr>
@@ -32,7 +33,7 @@
                     <tbody>
                         @forelse($usuarios as $usuario)
                             <tr class="border-b border-zinc-200 dark:border-zinc-800">
-                                <td class="p-3"><input type="checkbox" name="selected[]" value="{{ $usuario->id_users }}"></td>
+                                <td class="p-3"><input type="checkbox" name="selected[]" value="{{ $usuario->id_users }}" aria-label="Seleccionar la cuenta de {{ $usuario->name }}"></td>
                                 <td class="p-3">{{ $usuario->name ?? 'N/D' }}</td>
                                 <td class="p-3">{{ $usuario->email }}</td>
                                 <td class="p-3">{{ $usuario->role }}</td>
@@ -44,10 +45,10 @@
                                 <td class="p-3">
                                     <div class="flex flex-wrap items-center justify-end gap-2">
                                     <flux:button class="crud-action-button" size="sm" href="{{ route('usuarios.edit', $usuario->id_users) }}">Editar</flux:button>
-                                    <form action="{{ route('usuarios.destroy', $usuario->id_users) }}" method="POST" class="inline-flex">
+                                    <form action="{{ route('usuarios.destroy', $usuario->id_users) }}" method="POST" class="inline-flex" data-confirm-title="Eliminar usuario" data-confirm-message="Se eliminará la cuenta de {{ $usuario->name }}. Esta acción no se puede deshacer." data-confirm-label="Eliminar" data-confirm-tone="danger">
                                         @csrf
                                         @method('DELETE')
-                                        <flux:button class="crud-action-button-danger" size="sm" variant="danger" type="submit" onclick="return confirm('¿Estás seguro de eliminar este usuario?')">Eliminar</flux:button>
+                                        <flux:button class="crud-action-button-danger" size="sm" variant="danger" type="submit">Eliminar</flux:button>
                                     </form>
                                     </div>
                                 </td>

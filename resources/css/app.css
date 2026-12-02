@@ -188,6 +188,10 @@
         width: 100%;
     }
 
+    .custom-select.is-open {
+        z-index: 20;
+    }
+
     .custom-select__native {
         position: absolute !important;
         width: 1px !important;
@@ -232,6 +236,11 @@
         outline-offset: 2px;
     }
 
+    .custom-select__trigger:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
     .custom-select__arrow {
         width: 0.55rem;
         height: 0.55rem;
@@ -248,9 +257,9 @@
 
     .custom-select__menu {
         position: absolute;
-        z-index: 50;
         top: calc(100% + 0.35rem);
         left: 0;
+        z-index: 30;
         display: none;
         width: 100%;
         max-height: 16rem;
@@ -312,9 +321,20 @@
         position: relative;
         isolation: isolate;
         min-height: calc(100vh - 2rem);
-        overflow: hidden;
         padding: 1.25rem 0;
-        background: #f5f6f8;
+        background: transparent;
+    }
+
+    .institution-app-content > [data-flux-main]:has(.profesor-experience) {
+        background-color: #fbfaf7;
+        background-image: radial-gradient(circle, #e8e2d8 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+
+    .institution-app-content > [data-flux-main]:has(.inicio-page-content) {
+        background-color: #fbfaf7;
+        background-image: radial-gradient(circle, #e8e2d8 1px, transparent 1px);
+        background-size: 24px 24px;
     }
 
     .profesor-page-content {
@@ -322,45 +342,6 @@
         z-index: 2;
         width: min(100% - 2rem, 90rem);
         margin-inline: auto;
-    }
-
-    .profesor-art {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        opacity: 0.68;
-    }
-
-    .profesor-art img {
-        position: absolute;
-        width: clamp(5.5rem, 7.5vw, 10rem);
-        max-height: 10rem;
-        object-fit: contain;
-        opacity: 0.42;
-        filter: blur(1.2px) saturate(0.8) brightness(1.08) drop-shadow(0 8px 12px rgba(39, 49, 58, 0.12));
-        mix-blend-mode: multiply;
-        will-change: transform;
-    }
-
-    .profesor-art-left img:nth-child(1) { top: 6%; left: 1%; }
-    .profesor-art-left img:nth-child(2) { top: 25%; left: 5%; }
-    .profesor-art-left img:nth-child(3) { top: 46%; left: 1%; }
-    .profesor-art-left img:nth-child(4) { top: 67%; left: 5%; }
-    .profesor-art-left img:nth-child(5) { top: 87%; left: 1%; }
-
-    .profesor-art-right img:nth-child(1) { top: 14%; right: 1%; }
-    .profesor-art-right img:nth-child(2) { top: 36%; right: 5%; }
-    .profesor-art-right img:nth-child(3) { top: 59%; right: 1%; }
-    .profesor-art-right img:nth-child(4) { top: 81%; right: 5%; }
-
-    .profesor-art-center img {
-        opacity: 0.58;
-    }
-
-    .profesor-art-left img:nth-child(even),
-    .profesor-art-right img:nth-child(odd) {
-        width: clamp(5rem, 6.5vw, 8.5rem);
     }
 
     .profesor-experience .rounded-2xl {
@@ -420,14 +401,10 @@
     }
 
     .dark .profesor-experience {
-        background: #121212;
+        background: transparent;
     }
 
     @media (max-width: 1023px) {
-        .profesor-art {
-            display: none;
-        }
-
         .profesor-page-content {
             width: min(100% - 1.5rem, 90rem);
         }
@@ -840,7 +817,25 @@
     }
 
     .institution-sidebar [data-flux-sidebar-header] {
+        position: relative;
         gap: 0.5rem;
+    }
+
+    .institution-sidebar [data-flux-sidebar-header] .institution-sidebar-logo-expand-toggle {
+        display: none !important;
+    }
+
+    .institution-sidebar[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-header] .institution-sidebar-logo-expand-toggle {
+        display: inline-flex !important;
+        position: absolute !important;
+        top: 0;
+        inset-inline-start: 0;
+        z-index: 20;
+        opacity: 0 !important;
+    }
+
+    .institution-sidebar[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-header] .institution-sidebar-logo-expand-toggle:focus-within {
+        opacity: 1 !important;
     }
 
     .institution-sidebar .institution-sidebar-brand {
@@ -856,6 +851,25 @@
 
     .institution-sidebar [data-flux-sidebar-item] {
         color: #53606b !important;
+    }
+
+    .institution-sidebar:not([data-flux-sidebar-collapsed-desktop]) [data-flux-sidebar-item] > div:first-child {
+        display: flex;
+        flex: 0 0 1rem;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .institution-sidebar:not([data-flux-sidebar-collapsed-desktop]) [data-flux-sidebar-item] > div:first-child svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .institution-sidebar .profesor-sidebar-group [data-flux-sidebar-item] {
+        height: auto;
+        min-height: 2.75rem;
+        padding-block: 0.5rem;
     }
 
     .institution-sidebar [data-flux-sidebar-item]:hover,
@@ -971,6 +985,7 @@
     }
 
     .institution-sidebar-collapsed-nav a,
+    .institution-sidebar-collapsed-nav button,
     .institution-sidebar-collapsed-nav span {
         display: flex;
         width: 2.5rem;
@@ -978,14 +993,22 @@
         align-items: center;
         justify-content: center;
         border-radius: 0.75rem;
-        color: #e8edf2;
+        color: #53606b;
         transition: background-color 150ms ease, color 150ms ease;
     }
 
+    .institution-sidebar-collapsed-nav button {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
     .institution-sidebar-collapsed-nav a:hover,
+    .institution-sidebar-collapsed-nav button:hover,
     .institution-sidebar-collapsed-nav span:hover {
-        background-color: rgba(196, 154, 53, 0.15);
-        color: #f8ebc4;
+        background-color: #f3f5f7;
+        color: #27313a;
     }
 
     /* Debe permanecer dentro de la misma capa que las reglas institucionales para
@@ -1100,6 +1123,17 @@ html.dark .institution-sidebar [data-flux-sidebar-item][data-active] {
 
 html.dark .institution-sidebar [data-flux-sidebar-item] svg {
     color: #bdc1c6;
+}
+
+html.dark .institution-sidebar-collapsed-nav a,
+html.dark .institution-sidebar-collapsed-nav span {
+    color: #bdc1c6;
+}
+
+html.dark .institution-sidebar-collapsed-nav a:hover,
+html.dark .institution-sidebar-collapsed-nav span:hover {
+    background-color: #2b2c2e;
+    color: #f1f3f4;
 }
 
 html.dark .institution-sidebar .border-white\/10 {
@@ -1277,8 +1311,14 @@ html.dark .dark\:text-\[\#9b51e0\] {
     color: #d8b85c !important;
 }
 
-html.dark .profesor-experience {
-    background-color: #121212;
+html.dark .institution-app-content > [data-flux-main]:has(.profesor-experience) {
+    background-color: #1e1f20;
+    background-image: radial-gradient(circle, rgba(60, 64, 67, 0.45) 1px, transparent 1px);
+}
+
+html.dark .institution-app-content > [data-flux-main]:has(.inicio-page-content) {
+    background-color: #1e1f20;
+    background-image: radial-gradient(circle, rgba(60, 64, 67, 0.45) 1px, transparent 1px);
 }
 
 html.dark .profesor-experience .profesor-hero-content {
@@ -1369,6 +1409,59 @@ button {
     }
 }
 
+@media (max-width: 1023px) {
+    .overflow-x-auto {
+        max-width: 100%;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select,
+    textarea,
+    .custom-select__trigger {
+        min-height: 2.75rem;
+        font-size: 16px !important;
+    }
+
+    textarea {
+        min-height: 7rem;
+    }
+
+    [data-flux-button],
+    [data-flux-sidebar-toggle],
+    [data-flux-sidebar-collapse],
+    button[type="button"],
+    button[type="submit"],
+    input[type="submit"],
+    .crud-action-button,
+    .crud-action-button-danger {
+        min-height: 2.75rem;
+    }
+
+    .crud-action-button,
+    .crud-action-button-danger {
+        min-height: 2.75rem !important;
+    }
+
+    [data-flux-sidebar-toggle],
+    [data-flux-sidebar-collapse] {
+        min-width: 2.75rem;
+    }
+
+    [data-flux-main] {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (min-width: 1600px) {
+    html {
+        font-size: clamp(1rem, calc(0.75vw + 0.25rem), 1.25rem);
+    }
+}
+
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
@@ -1386,4 +1479,44 @@ button {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+.app-contextual-tooltip {
+    position: fixed;
+    z-index: 1000;
+    max-width: min(20rem, calc(100vw - 1rem));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d8b85c;
+    border-radius: 0.625rem;
+    background: #27313a;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+    box-shadow: 0 8px 24px rgb(16 33 59 / 18%);
+    pointer-events: none;
+}
+
+.dark .app-contextual-tooltip {
+    border-color: #6f5a26;
+    background: #292a2c;
+    color: #f1f3f4;
+}
+
+:is(div, section, article, nav)[class*="rounded-"][class*="border"]:not([class*="rounded-full"]):not([class*="border-dashed"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+:is(div, section, article, nav)[class*="rounded-"][class*="shadow"]:not([class*="rounded-full"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+a[class*="rounded-"][class*="shadow"]:not([class*="rounded-full"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+.school-card {
+    border: 1px solid #e8d6a8;
+    border-top: 4px solid #d8b85c;
+}
+
+html.dark :is(div, section, article, nav)[class*="rounded-"][class*="border"]:not([class*="rounded-full"]):not([class*="border-dashed"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+html.dark :is(div, section, article, nav)[class*="rounded-"][class*="shadow"]:not([class*="rounded-full"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+html.dark a[class*="rounded-"][class*="shadow"]:not([class*="rounded-full"]):not([class*="border-red"]):not([class*="border-green"]):not([class*="border-emerald"]):not([class*="border-amber"]):not([class*="border-yellow"]),
+html.dark .school-card {
+    border-color: #665322;
+    border-top-color: #d8b85c;
 }
