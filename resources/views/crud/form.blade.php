@@ -24,7 +24,9 @@
                         $etiqueta   = $field[1];
                         $tipo       = $field[2] ?? 'text';
                         $obligatorio= $field[3] ?? false;
+                        $obligatorio= $campo === 'ano_lectivo' ? true : $obligatorio;
                         $opciones   = $field[4] ?? [];
+                        $extras     = $field[5] ?? [];
                         $valor      = old($campo, $item ? data_get($item, $campo) : '');
                     @endphp
 
@@ -49,7 +51,10 @@
                             :name="$campo"
                             :type="$tipo"
                             :value="$valor"
-                            :required="$obligatorio" />
+                            :required="$obligatorio"
+                            :step="$extras['step'] ?? (($campo === 'nota_minima' || $campo === 'nota_maxima') ? '0.01' : null)"
+                            :min="$extras['min'] ?? (($campo === 'nota_minima' || $campo === 'nota_maxima') ? config('academico.nota_minima') : null)"
+                            :max="$extras['max'] ?? (($campo === 'nota_minima' || $campo === 'nota_maxima') ? config('academico.nota_maxima') : null)" />
                     @endif
                 @endforeach
 

@@ -62,17 +62,17 @@ class PasswordRecoveryOtpTest extends TestCase
         $component->set('recoveryCode', $code)
             ->call('verifyRecoveryCode')
             ->assertSet('recoveryStep', 3)
-            ->set('newPassword', 'a-long-secure-password')
-            ->set('newPasswordConfirmation', 'a-long-secure-password')
+            ->set('newPassword', 'a-long-secure-password1')
+            ->set('newPasswordConfirmation', 'a-long-secure-password1')
             ->call('updateRecoveredPassword')
             ->assertSet('recoveryOpen', false);
 
         $this->assertNotSame($passwordOriginal, $user->fresh()->password);
-        $this->assertTrue(Hash::check('a-long-secure-password', $user->fresh()->password));
+        $this->assertTrue(Hash::check('a-long-secure-password1', $user->fresh()->password));
         $this->assertDatabaseMissing('sessions', ['id' => 'another-active-session']);
         Mail::assertSent(PasswordChanged::class, function (PasswordChanged $mail) use ($user): bool {
             return $mail->hasTo($user->email)
-                && ! str_contains($mail->render(), 'a-long-secure-password');
+                && ! str_contains($mail->render(), 'a-long-secure-password1');
         });
         $component->assertSet('recoverySuccess', 'Tu contraseña fue actualizada. Ya puedes ingresar con la nueva contraseña.');
     }

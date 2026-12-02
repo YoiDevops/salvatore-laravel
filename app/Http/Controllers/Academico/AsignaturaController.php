@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Academico\Area;
 use App\Models\Academico\Asignatura;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AsignaturaController extends Controller
 {
@@ -25,7 +26,7 @@ class AsignaturaController extends Controller
             $query->where('id_area', $request->input('area'));
         }
 
-        $asignaturas = $query->get();
+        $asignaturas = $query->paginate(15)->withQueryString();
         $areas = Area::all();
 
         return view('asignaturas.index', compact('asignaturas', 'areas'));
@@ -42,11 +43,13 @@ class AsignaturaController extends Controller
     {
         $validated = $request->validate([
             'id_area' => 'required|integer|exists:area,id_area',
-            'nombre_asignatura' => 'required|string|max:80',
+            'nombre_asignatura' => ['required', 'string', 'max:80', Rule::unique('asignatura', 'nombre_asignatura')->where('id_area', $request->input('id_area'))],
             'intensidad_horaria' => 'required|integer|min:0|max:255',
             'porcentaje_area' => 'nullable|numeric|min:0|max:100',
             'descripcion' => 'nullable|string',
         ]);
+
+        $this->ensureAreaPercentage($validated['id_area'], (float) ($validated['porcentaje_area'] ?? 0));
 
         Asignatura::create($validated);
 
@@ -74,11 +77,13 @@ class AsignaturaController extends Controller
 
         $validated = $request->validate([
             'id_area' => 'required|integer|exists:area,id_area',
-            'nombre_asignatura' => 'required|string|max:80',
+            'nombre_asignatura' => ['required', 'string', 'max:80', Rule::unique('asignatura', 'nombre_asignatura')->where('id_area', $request->input('id_area'))->ignore($asignatura->id_asignatura, 'id_asignatura')],
             'intensidad_horaria' => 'required|integer|min:0|max:255',
             'porcentaje_area' => 'nullable|numeric|min:0|max:100',
             'descripcion' => 'nullable|string',
         ]);
+
+        $this->ensureAreaPercentage($validated['id_area'], (float) ($validated['porcentaje_area'] ?? 0), $asignatura->id_asignatura);
 
         $asignatura->update($validated);
 
@@ -88,8 +93,19 @@ class AsignaturaController extends Controller
     public function destroy(string $id)
     {
         $asignatura = Asignatura::findOrFail($id);
+        if ($asignatura->indicadoresLogro()->exists() || $asignatura->cargas()->exists()) {
+            return back()->with('error', 'No se puede eliminar la asignatura porque tiene indicadores o cargas asociadas.');
+        }
         $asignatura->delete();
 
         return redirect()->route('asignaturas.index')->with('success', 'Asignatura eliminada correctamente.');
+    }
+
+    private function ensureAreaPercentage(int $area, float $percentage, ?int $ignore = null): void
+    {
+        $total = (float) Asignatura::where('id_area', $area)->when($ignore, fn ($query) => $query->where('id_asignatura', '<>', $ignore))->sum('porcentaje_area') + $percentage;
+        if ($total > 100.0001) {
+            abort(422, 'La suma de los porcentajes del área no puede superar 100.');
+        }
     }
 }

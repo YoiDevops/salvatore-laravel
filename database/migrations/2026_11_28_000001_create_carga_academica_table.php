@@ -14,9 +14,9 @@ return new class extends Migration
             $table->unsignedInteger('id_asignatura');
             $table->unsignedInteger('id_profesor');
             $table->unsignedTinyInteger('intensidad_horaria')->nullable();
-            $table->foreign('id_curso')->references('id_curso')->on('curso')->cascadeOnDelete();
-            $table->foreign('id_asignatura')->references('id_asignatura')->on('asignatura')->cascadeOnDelete();
-            $table->foreign('id_profesor')->references('id_profesor')->on('profesor')->cascadeOnDelete();
+            $table->foreign('id_curso')->references('id_curso')->on('curso')->restrictOnDelete();
+            $table->foreign('id_asignatura')->references('id_asignatura')->on('asignatura')->restrictOnDelete();
+            $table->foreign('id_profesor')->references('id_profesor')->on('profesor')->restrictOnDelete();
             $table->unique(
                 ['id_curso', 'id_asignatura', 'id_profesor'],
                 'carga_academica_curso_asignatura_profesor_unique',

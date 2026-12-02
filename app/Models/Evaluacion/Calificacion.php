@@ -3,6 +3,7 @@
 namespace App\Models\Evaluacion;
 
 use App\Models\Estudiante\Estudiante;
+use App\Models\Profesor\Profesor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,7 @@ class Calificacion extends Model
         'id_estudiante',
         'id_indicador',
         'id_escala',
+        'id_profesor',
         'nota',
     ];
 
@@ -42,5 +44,10 @@ class Calificacion extends Model
     public function escalaValoracion(): BelongsTo
     {
         return $this->belongsTo(EscalaValoracion::class, 'id_escala', 'id_escala');
+    }
+
+    public function profesor(): BelongsTo
+    {
+        return $this->belongsTo(Profesor::class, 'id_profesor', 'id_profesor');
     }
 }

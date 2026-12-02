@@ -47,4 +47,7 @@
         </tbody>
     </table>
 </div>
+@if(method_exists($periodos, 'links'))
+    <div class="mt-4">{{ $periodos->links() }}</div>
+@endif
 @endsection

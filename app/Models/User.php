@@ -78,6 +78,15 @@ class User extends Authenticatable implements PasskeyUser
     {
         $status = trim((string) $this->getEffectiveStatusAttribute());
 
+        if ($status === '' || strtolower($status) === 'activo') {
+            if (strtolower($this->effective_role) === 'estudiante' && $this->estudiante && $this->estudiante->estado_estudiante !== 'Activo') {
+                return false;
+            }
+            if (strtolower($this->effective_role) === 'profesor' && $this->profesor && $this->profesor->estado_profesor !== 'Activo') {
+                return false;
+            }
+        }
+
         return $status === '' || strtolower($status) === 'activo';
     }
 

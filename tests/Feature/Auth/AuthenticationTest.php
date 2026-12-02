@@ -48,18 +48,17 @@ class AuthenticationTest extends TestCase
         }
     }
 
-    public function test_team_test_accounts_can_authenticate_with_their_username(): void
+    public function test_legacy_test_accounts_cannot_authenticate_with_their_username(): void
     {
         foreach (['andres', 'yoiner', 'YOJHAN'] as $username) {
-            $user = User::factory()->create(['name' => $username]);
+            User::factory()->create(['name' => $username]);
 
             $this->post(route('login.store'), [
                 'email' => mb_strtolower($username),
                 'password' => 'password',
-            ])->assertSessionHasNoErrors();
+            ])->assertSessionHasErrorsIn('email');
 
-            $this->assertAuthenticatedAs($user);
-            $this->post(route('logout'));
+            $this->assertGuest();
         }
     }
 

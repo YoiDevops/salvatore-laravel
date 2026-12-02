@@ -2,6 +2,7 @@
 
 use App\Mail\PasswordChanged;
 use App\Mail\PasswordRecoveryCode;
+use App\Concerns\PasswordValidationRules;
 use App\Models\Solicitud;
 use App\Models\User;
 use Livewire\Attributes\Layout;
@@ -13,9 +14,9 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
 new #[Layout('layouts.auth')] class extends Component {
+    use PasswordValidationRules;
     public bool $recoveryOpen = false;
     public int $recoveryStep = 1;
     public string $recoveryEmail = '';
@@ -170,7 +171,7 @@ new #[Layout('layouts.auth')] class extends Component {
     public function updateRecoveredPassword(): void
     {
         $this->validate([
-            'newPassword' => ['required', 'string', Password::min(12), 'same:newPasswordConfirmation'],
+            'newPassword' => [...$this->passwordRules(), 'same:newPasswordConfirmation'],
             'newPasswordConfirmation' => ['required', 'string'],
         ], [
             'newPassword.min' => 'La contraseña debe tener al menos 12 caracteres.',
@@ -201,10 +202,9 @@ new #[Layout('layouts.auth')] class extends Component {
 
             $user = User::query()
                 ->whereKey($record['user_id'])
-                ->where('email', $record['email'])
                 ->first();
 
-            if (! $user) {
+            if (! $user || ! $user->isActive()) {
                 Cache::forget($this->recoveryCacheKey());
                 $this->recoveryError = 'No fue posible completar el cambio. Solicita un nuevo código.';
 
@@ -237,6 +237,7 @@ new #[Layout('layouts.auth')] class extends Component {
         }
 
         $this->closeRecovery();
+        $this->recoveryOpen = false;
         $this->recoverySuccess = $noticeEmailSent
             ? 'Tu contraseña fue actualizada. Ya puedes ingresar con la nueva contraseña.'
             : 'Tu contraseña fue actualizada, pero no se pudo enviar el aviso por correo. Ya puedes ingresar con la nueva contraseña.';

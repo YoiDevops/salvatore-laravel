@@ -268,9 +268,24 @@
 
             <section class="student-panel bg-[#fff2bd] p-6 sm:p-8">
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2><p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Todav&iacute;a no hay notas registradas para mostrar. Cuando existan, aparecer&aacute;n aqu&iacute;.</p></div>
+                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2></div>
                     <div class="student-panel-small flex items-center gap-1 bg-[#fff9df] px-5 py-4 text-4xl text-[#d5a928]" aria-label="Sin notas registradas"><span class="opacity-40">★</span><span class="opacity-40">★</span><span class="opacity-40">★</span></div>
                 </div>
+                @if ($calificaciones->isEmpty())
+                    <p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Todav&iacute;a no hay notas registradas para mostrar. Cuando existan, aparecer&aacute;n aqu&iacute;.</p>
+                @else
+                    <div class="mt-6 overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead><tr class="border-b border-[#e8d6a8]"><th class="p-3">Asignatura</th><th class="p-3">Per&iacute;odo</th><th class="p-3">Promedio</th><th class="p-3">Desempe&ntilde;o</th></tr></thead>
+                            <tbody>
+                                @foreach ($promedios['porAsignaturaPeriodo'] as $resultado)
+                                    <tr class="border-b border-[#f0e4bd]"><td class="p-3 font-bold">{{ $resultado['asignatura']->nombre_asignatura }}</td><td class="p-3">{{ $resultado['periodo']->nombre_periodo }}</td><td class="p-3 font-bold">{{ number_format($resultado['promedio'], 2) }}</td><td class="p-3">{{ $resultado['promedio'] >= 4.6 ? 'Superior' : ($resultado['promedio'] >= 4 ? 'Alto' : ($resultado['promedio'] >= 3 ? 'Basico' : 'Bajo')) }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-4 text-sm font-semibold text-[#806c2f]">La nota final se calcula como la suma del promedio de cada per&iacute;odo multiplicado por su porcentaje.</p>
+                @endif
             </section>
 
             <p class="pb-3 text-center text-sm font-black text-[#69518f]">✦ Aprender es descubrir algo nuevo cada d&iacute;a ✦</p>

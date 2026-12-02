@@ -127,14 +127,14 @@ class UserController extends Controller
 
         $usuario->update($data);
         if ($usuario->profesor) {
-            if ($validated['status'] === 'Inactivo') {
+            if ($validated['status'] === 'Inactivo' && $usuario->profesor->estado_profesor === 'Activo') {
                 $usuario->profesor->update(['estado_profesor' => 'Inactivo']);
             } elseif ($usuario->profesor->estado_profesor === 'Inactivo') {
                 $usuario->profesor->update(['estado_profesor' => 'Activo']);
             }
         }
         if ($usuario->estudiante) {
-            if ($validated['status'] === 'Inactivo') {
+            if ($validated['status'] === 'Inactivo' && $usuario->estudiante->estado_estudiante === 'Activo') {
                 $usuario->estudiante->update(['estado_estudiante' => 'Suspendido']);
             } elseif ($usuario->estudiante->estado_estudiante === 'Suspendido') {
                 $usuario->estudiante->update(['estado_estudiante' => 'Activo']);
@@ -172,7 +172,6 @@ class UserController extends Controller
             $usuario->delete();
         });
         Auditoria::registrar('eliminar', 'usuario', (int) $id, ['message' => 'Cuenta eliminada']);
-        $usuario->delete();
 
         return redirect()->route($this->routeName('index'))->with('success', 'Usuario eliminado exitosamente.');
     }

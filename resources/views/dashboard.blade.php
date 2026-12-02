@@ -2,6 +2,7 @@
     <flux:main>
         @php
             $rolActual = strtolower((string) auth()->user()?->effective_role);
+            $sinPanel = ! in_array($rolActual, ['administrador', 'administrativo', 'profesor', 'estudiante'], true);
             $accesosPrincipales = [
                 ['Estudiantes', 'Gestiona matriculas y datos personales.', 'estudiantes.index', 'academic-cap'],
                 ['Profesores', 'Consulta el equipo docente.', 'profesores.index', 'user-group'],
@@ -21,6 +22,10 @@
                 $accesosPrincipales[] = ['Evaluacion', 'Periodos, escalas e indicadores.', 'periodos.index', 'chart-bar'];
                 $accesosFrecuentes[] = ['Ver periodos', 'periodos.index', []];
             }
+            if ($sinPanel) {
+                $accesosPrincipales = [];
+                $accesosFrecuentes = [];
+            }
         @endphp
         <div class="inicio-page-content mx-auto w-full max-w-[min(100%-2rem,96rem)] space-y-8 px-2 sm:px-4 lg:px-6">
             <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -31,6 +36,12 @@
                 </div>
                 <div class="flex items-center gap-2 text-sm text-zinc-500"><span class="size-2 rounded-full bg-[#c49a35]"></span> Sistema activo</div>
             </div>
+
+            @if ($sinPanel)
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+                    Tu cuenta no tiene permisos asignados, contacta al administrador.
+                </div>
+            @endif
 
             <section class="relative isolate min-h-64 w-full overflow-hidden rounded-xl border-t-4 border-t-[#d8b85c] bg-[#27313a] shadow-lg dark:bg-[#121212] sm:min-h-72">
                 <img src="{{ asset('images/fondo.jpg') }}" alt="Campus de la Institución Educativa Salvatore" class="absolute inset-0 -z-20 size-full object-cover object-center opacity-75" />

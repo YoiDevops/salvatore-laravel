@@ -1,1 +1,0 @@
-<livewire:actions.auth.login />

@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Academico\Curso;
 use App\Models\Academico\Grado;
 use App\Models\Institucional\Sede;
-use App\Models\Profesor\Profesor;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CursoController extends Controller
 {
@@ -32,7 +32,7 @@ class CursoController extends Controller
             $query->where('ano_lectivo', $request->input('ano_lectivo'));
         }
 
-        $cursos = $query->get();
+        $cursos = $query->paginate(15)->withQueryString();
         $jornadas = Curso::whereNotNull('jornada')->distinct()->orderBy('jornada')->pluck('jornada', 'jornada');
         $anios = Curso::whereNotNull('ano_lectivo')->distinct()->orderByDesc('ano_lectivo')->pluck('ano_lectivo', 'ano_lectivo');
 
@@ -43,9 +43,8 @@ class CursoController extends Controller
     {
         $sedes = Sede::all();
         $grados = Grado::all();
-        $profesores = Profesor::all();
 
-        return view('cursos.create', compact('sedes', 'grados', 'profesores'));
+        return view('cursos.create', compact('sedes', 'grados'));
     }
 
     public function store(Request $request)
@@ -53,9 +52,10 @@ class CursoController extends Controller
         $validated = $request->validate([
             'id_sede' => 'required|integer|exists:sede,id_sede',
             'id_grado' => 'required|integer|exists:grado,id_grado',
-            'nombre_curso' => 'required|string|max:15',
-            'cupo_maximo' => 'required|string|max:10',
+            'nombre_curso' => ['required', 'string', 'max:15', Rule::unique('curso', 'nombre_curso')->where(fn ($query) => $query->where('id_sede', $request->input('id_sede'))->where('id_grado', $request->input('id_grado'))->where('ano_lectivo', $request->input('ano_lectivo')))],
+            'cupo_maximo' => 'nullable|integer|min:1|max:100',
             'jornada' => 'nullable|string|max:10',
+            'ano_lectivo' => 'required|digits:4',
         ]);
 
         Curso::create($validated);
@@ -75,9 +75,8 @@ class CursoController extends Controller
         $curso = Curso::findOrFail($id);
         $sedes = Sede::all();
         $grados = Grado::all();
-        $profesores = Profesor::all();
 
-        return view('cursos.edit', compact('curso', 'sedes', 'grados', 'profesores'));
+        return view('cursos.edit', compact('curso', 'sedes', 'grados'));
     }
 
     public function update(Request $request, string $id)
@@ -87,10 +86,10 @@ class CursoController extends Controller
         $validated = $request->validate([
             'id_sede' => 'required|integer|exists:sede,id_sede',
             'id_grado' => 'required|integer|exists:grado,id_grado',
-            'nombre_curso' => 'required|string|max:15',
-            'cupo_maximo' => 'required|string|max:10',
+            'nombre_curso' => ['required', 'string', 'max:15', Rule::unique('curso', 'nombre_curso')->where(fn ($query) => $query->where('id_sede', $request->input('id_sede'))->where('id_grado', $request->input('id_grado'))->where('ano_lectivo', $request->input('ano_lectivo')))->ignore($curso->id_curso, 'id_curso')],
+            'cupo_maximo' => 'nullable|integer|min:1|max:100',
             'jornada' => 'nullable|string|max:10',
-            'ano_lectivo' => 'nullable|string|max:20',
+            'ano_lectivo' => 'required|digits:4',
         ]);
 
         $curso->update($validated);
@@ -101,6 +100,9 @@ class CursoController extends Controller
     public function destroy(string $id)
     {
         $curso = Curso::findOrFail($id);
+        if ($curso->estudiantes()->exists() || $curso->cargas()->exists()) {
+            return back()->with('error', 'No se puede eliminar el curso porque tiene estudiantes o cargas académicas asociadas.');
+        }
         $curso->delete();
 
         return redirect()->route('cursos.index')->with('success', 'Curso eliminado correctamente.');

@@ -17,7 +17,7 @@ trait PasswordValidationRules
         return [
             'required',
             'string',
-            Password::min(8)->letters()->numbers(),
+            Password::min(10)->letters()->numbers(),
         ];
     }
 
@@ -26,7 +26,7 @@ trait PasswordValidationRules
         return [
             'nullable',
             'string',
-            Password::min(8)->letters()->numbers(),
+            Password::min(10)->letters()->numbers(),
         ];
     }
 

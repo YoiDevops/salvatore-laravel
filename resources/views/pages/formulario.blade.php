@@ -6,6 +6,8 @@ use App\Models\Solicitud;
 use App\Services\ColombiaLocations;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 
 new #[Layout('layouts.auth.card')] class extends Component {
     public int $pasoActual = 1;
@@ -49,6 +51,8 @@ new #[Layout('layouts.auth.card')] class extends Component {
     public string $estudiante_lugar_nacimiento = '';
     public string $estudiante_eps = '';
     public string $estudiante_estado = 'Activo';
+    public bool $aceptaTratamientoDatos = false;
+    public string $website = '';
     public string $estudiante_tiene_discapacidad = '';
     public string $estudiante_tipo_discapacidad = '';
     public string $estudiante_diagnostico_discapacidad = '';
@@ -193,8 +197,8 @@ new #[Layout('layouts.auth.card')] class extends Component {
         $this->actualizarCorreoAcudiente();
 
         $this->validate([
-            'acudiente_tipo_documento' => ['required', 'string'],
-            'acudiente_numero_documento' => ['required', 'string', 'max:12'],
+            'acudiente_tipo_documento' => ['required', Rule::in(['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT'])],
+            'acudiente_numero_documento' => ['required', 'string', 'max:20', 'alpha_num'],
             'acudiente_nombres' => ['required', 'string', 'max:100'],
             'acudiente_apellidos' => ['required', 'string', 'max:100'],
             'acudiente_fecha_nacimiento' => [
@@ -204,8 +208,8 @@ new #[Layout('layouts.auth.card')] class extends Component {
                 'before_or_equal:' . now()->subYears(18)->format('Y-m-d'),
                 'after_or_equal:' . now()->subYears(150)->format('Y-m-d'),
             ],
-            'acudiente_genero' => ['required', 'string'],
-            'acudiente_parentesco' => ['required', 'string'],
+            'acudiente_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'acudiente_parentesco' => ['required', Rule::in(['Padre', 'Madre', 'Tutor Legal', 'Abuelo/a', 'Tío/a', 'Otro'])],
             'acudiente_direccion' => ['required', 'string', 'max:150'],
             'acudiente_telefono' => ['required', 'regex:/^[0-9]+$/', 'max:10'],
             'acudientecontacto_correo' => ['required', 'email', 'max:100'],
@@ -227,16 +231,15 @@ new #[Layout('layouts.auth.card')] class extends Component {
     public function validarEstudianteYContinuar(): void
     {
         $this->validate([
-            'estudiante_tipo_documento' => ['required', 'string'],
-            'estudiante_numero_documento' => ['required', 'string', 'max:12'],
+            'estudiante_tipo_documento' => ['required', Rule::in(['RC', 'TI', 'CC', 'CE', 'PASAPORTE', 'PPT'])],
+            'estudiante_numero_documento' => ['required', 'string', 'max:20', 'alpha_num'],
             'estudiante_nombres' => ['required', 'string', 'max:100'],
             'estudiante_apellidos' => ['required', 'string', 'max:100'],
-            'estudiante_fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:' . now()->subYears(150)->format('Y-m-d')],
-            'estudiante_genero' => ['required', 'string'],
-            'estudiante_tipo_sangre' => ['required', 'string'],
+            'estudiante_fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'before_or_equal:' . now()->subYears(2)->format('Y-m-d'), 'after_or_equal:' . now()->subYears(25)->format('Y-m-d')],
+            'estudiante_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'estudiante_tipo_sangre' => ['required', Rule::in(['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'])],
             'estudiante_lugar_nacimiento' => ['required', 'string', 'max:100'],
             'estudiante_eps' => ['required', 'string', 'max:100'],
-            'estudiante_estado' => ['required', 'string'],
             'estudiante_tiene_discapacidad' => ['required', 'in:Si,No'],
             'estudiante_tipo_discapacidad' => ['required_if:estudiante_tiene_discapacidad,Si', 'nullable', 'string', 'max:100'],
             'estudiante_diagnostico_discapacidad' => ['required_if:estudiante_tiene_discapacidad,Si', 'nullable', 'string', 'max:150'],
@@ -253,13 +256,13 @@ new #[Layout('layouts.auth.card')] class extends Component {
         $this->actualizarCorreoAcudiente();
 
         $this->validate([
-            'acudiente_tipo_documento' => ['required', 'string'],
-            'acudiente_numero_documento' => ['required', 'string', 'max:12'],
+            'acudiente_tipo_documento' => ['required', Rule::in(['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT'])],
+            'acudiente_numero_documento' => ['required', 'string', 'max:20', 'alpha_num'],
             'acudiente_nombres' => ['required', 'string', 'max:100'],
             'acudiente_apellidos' => ['required', 'string', 'max:100'],
             'acudiente_fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'before_or_equal:' . now()->subYears(18)->format('Y-m-d'), 'after_or_equal:' . now()->subYears(150)->format('Y-m-d')],
-            'acudiente_genero' => ['required', 'string'],
-            'acudiente_parentesco' => ['required', 'string'],
+            'acudiente_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'acudiente_parentesco' => ['required', Rule::in(['Padre', 'Madre', 'Tutor Legal', 'Abuelo/a', 'Tío/a', 'Otro'])],
             'acudiente_direccion' => ['required', 'string', 'max:150'],
             'acudiente_telefono' => ['required', 'regex:/^[0-9]+$/', 'max:10'],
             'acudientecontacto_correo' => ['required', 'email', 'max:100'],
@@ -273,21 +276,21 @@ new #[Layout('layouts.auth.card')] class extends Component {
     public function guardarFormulario(): void
     {
         $this->validate([
-            'estudiante_tipo_documento' => ['required', 'string'],
-            'estudiante_numero_documento' => ['required', 'string', 'max:12'],
+            'estudiante_tipo_documento' => ['required', Rule::in(['RC', 'TI', 'CC', 'CE', 'PASAPORTE', 'PPT'])],
+            'estudiante_numero_documento' => ['required', 'string', 'max:20', 'alpha_num', 'different:acudiente_numero_documento'],
             'estudiante_nombres' => ['required', 'string', 'max:100'],
             'estudiante_apellidos' => ['required', 'string', 'max:100'],
             'estudiante_fecha_nacimiento' => [
                 'required',
                 'date_format:Y-m-d',
                 'before_or_equal:today',
-                'after_or_equal:' . now()->subYears(150)->format('Y-m-d'),
+                'before_or_equal:' . now()->subYears(2)->format('Y-m-d'),
+                'after_or_equal:' . now()->subYears(25)->format('Y-m-d'),
             ],
-            'estudiante_genero' => ['required', 'string'],
-            'estudiante_tipo_sangre' => ['required', 'string'],
+            'estudiante_genero' => ['required', Rule::in(['Masculino', 'Femenino', 'Otro'])],
+            'estudiante_tipo_sangre' => ['required', Rule::in(['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'])],
             'estudiante_lugar_nacimiento' => ['required', 'string', 'max:100'],
             'estudiante_eps' => ['required', 'string', 'max:100'],
-            'estudiante_estado' => ['required', 'string'],
             'estudiante_tiene_discapacidad' => ['required', 'in:Si,No'],
             'estudiante_tipo_discapacidad' => ['required_if:estudiante_tiene_discapacidad,Si', 'nullable', 'string', 'max:100'],
             'estudiante_diagnostico_discapacidad' => ['required_if:estudiante_tiene_discapacidad,Si', 'nullable', 'string', 'max:150'],
@@ -306,6 +309,33 @@ new #[Layout('layouts.auth.card')] class extends Component {
 
         // Lógica para guardar acudiente y estudiante en BD...
 
+        $this->validate([
+            'aceptaTratamientoDatos' => ['accepted'],
+            'website' => ['prohibited'],
+            'estudiante_numero_documento' => ['different:acudiente_numero_documento'],
+        ], [
+            'aceptaTratamientoDatos.accepted' => 'Debes autorizar el tratamiento de los datos para enviar la solicitud.',
+            'website.prohibited' => 'No fue posible procesar la solicitud.',
+        ]);
+
+        $rateKey = 'formulario-publico:'.hash('sha256', (string) request()->ip());
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            $this->addError('estudiante_numero_documento', 'Has alcanzado el límite de solicitudes por hora. Inténtalo más tarde.');
+
+            return;
+        }
+
+        if (Solicitud::query()
+            ->whereIn('estado', [Solicitud::ESTADO_EN_ESPERA, Solicitud::ESTADO_APROBADO])
+            ->where('estudiante_numero_documento', trim($this->estudiante_numero_documento))
+            ->exists()) {
+            $this->addError('estudiante_numero_documento', 'Ya existe una solicitud en espera o aprobada para ese documento. No es necesario enviarla nuevamente.');
+
+            return;
+        }
+
+        RateLimiter::hit($rateKey, 3600);
+
         Solicitud::create([
             'estado' => Solicitud::ESTADO_EN_ESPERA,
             'estudiante_tipo_documento' => $this->estudiante_tipo_documento,
@@ -317,7 +347,7 @@ new #[Layout('layouts.auth.card')] class extends Component {
             'estudiante_tipo_sangre' => $this->estudiante_tipo_sangre,
             'estudiante_lugar_nacimiento' => $this->estudiante_lugar_nacimiento,
             'estudiante_eps' => $this->estudiante_eps,
-            'estudiante_estado' => $this->estudiante_estado,
+            'estudiante_estado' => 'Activo',
             'estudiante_tiene_discapacidad' => $this->estudiante_tiene_discapacidad,
             'estudiante_tipo_discapacidad' => $this->estudiante_tipo_discapacidad ?: null,
             'estudiante_diagnostico_discapacidad' => $this->estudiante_diagnostico_discapacidad ?: null,
@@ -336,6 +366,8 @@ new #[Layout('layouts.auth.card')] class extends Component {
             'acudiente_correo' => $this->acudientecontacto_correo,
             'acudiente_lugar_trabajo' => $this->acudiente_lugar_trabajo ?: null,
             'acudiente_ocupacion' => $this->acudiente_ocupacion ?: null,
+            'acepta_tratamiento_datos_at' => now(),
+            'acepta_tratamiento_datos_ip' => request()->ip(),
         ]);
 
         session()->flash('success', 'Registro completado exitosamente.');
@@ -558,6 +590,18 @@ new #[Layout('layouts.auth.card')] class extends Component {
                         <div>
                             <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">Ocupación</label>
                             <input type="text" wire:model.live="acudiente_ocupacion" aria-label="Ocupación del acudiente" placeholder="Comerciante, Ingeniero, etc." class="w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100 placeholder-stone-400">
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 border-t border-stone-100 pt-5 dark:border-stone-800">
+                        <label class="flex items-start gap-3 text-sm text-stone-700 dark:text-stone-300">
+                            <input type="checkbox" wire:model="aceptaTratamientoDatos" class="mt-1 rounded border-stone-300 text-[#D4A017] focus:ring-[#D4A017]">
+                            <span>Autorizo el tratamiento de mis datos personales y los del menor (Ley 1581 de 2012). <a href="{{ route('privacy.notice') }}" target="_blank" class="font-semibold text-amber-700 underline">Ver aviso de privacidad</a></span>
+                        </label>
+                        @error('aceptaTratamientoDatos') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
+                        <div aria-hidden="true" class="absolute -left-[10000px] h-px w-px overflow-hidden">
+                            <label for="website">Sitio web</label>
+                            <input id="website" type="text" wire:model="website" tabindex="-1" autocomplete="off">
                         </div>
                     </div>
 

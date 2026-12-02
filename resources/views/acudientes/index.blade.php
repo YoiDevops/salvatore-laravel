@@ -59,4 +59,7 @@
         </tbody>
     </table>
 </div>
+@if(method_exists($acudientes, 'links'))
+    <div class="mt-4">{{ $acudientes->links() }}</div>
+@endif
 @endsection

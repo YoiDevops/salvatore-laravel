@@ -98,7 +98,7 @@ class CargaController extends Controller
         return [
             'id_curso' => ['required', 'integer', 'exists:curso,id_curso'],
             'id_asignatura' => ['required', 'integer', 'exists:asignatura,id_asignatura'],
-            'id_profesor' => ['required', 'integer', 'exists:profesor,id_profesor', $profesorRule],
+            'id_profesor' => ['required', 'integer', Rule::exists('profesor', 'id_profesor')->where('estado_profesor', 'Activo'), $profesorRule],
             'intensidad_horaria' => ['nullable', 'integer', 'min:1', 'max:255'],
         ];
     }

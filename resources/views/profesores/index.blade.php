@@ -59,4 +59,7 @@
         </tbody>
     </table>
 </div>
+@if(method_exists($profesores, 'links'))
+    <div class="mt-4">{{ $profesores->links() }}</div>
+@endif
 @endsection

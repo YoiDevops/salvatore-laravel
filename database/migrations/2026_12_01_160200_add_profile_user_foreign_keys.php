@@ -10,23 +10,29 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('estudiante') && Schema::hasColumn('estudiante', 'id_usuario')) {
-            DB::table('estudiante')->whereNotExists(function ($query): void {
+            $orphans = DB::table('estudiante')->whereNotExists(function ($query): void {
                 $query->select(DB::raw(1))->from('users')->whereColumn('users.id_users', 'estudiante.id_usuario');
-            })->delete();
+            })->pluck('id_estudiante')->all();
+            if ($orphans !== []) {
+                throw new RuntimeException('No se puede agregar la FK de estudiante.id_usuario; huérfanos: '.implode(', ', $orphans));
+            }
             if (! $this->hasForeignKey('estudiante', 'id_usuario')) {
                 Schema::table('estudiante', function (Blueprint $table): void {
-                    $table->foreign('id_usuario')->references('id_users')->on('users')->cascadeOnDelete();
+                    $table->foreign('id_usuario')->references('id_users')->on('users')->restrictOnDelete();
                 });
             }
         }
 
         if (Schema::hasTable('profesor') && Schema::hasColumn('profesor', 'id_usuario')) {
-            DB::table('profesor')->whereNotExists(function ($query): void {
+            $orphans = DB::table('profesor')->whereNotExists(function ($query): void {
                 $query->select(DB::raw(1))->from('users')->whereColumn('users.id_users', 'profesor.id_usuario');
-            })->delete();
+            })->pluck('id_profesor')->all();
+            if ($orphans !== []) {
+                throw new RuntimeException('No se puede agregar la FK de profesor.id_usuario; huérfanos: '.implode(', ', $orphans));
+            }
             if (! $this->hasForeignKey('profesor', 'id_usuario')) {
                 Schema::table('profesor', function (Blueprint $table): void {
-                    $table->foreign('id_usuario')->references('id_users')->on('users')->cascadeOnDelete();
+                    $table->foreign('id_usuario')->references('id_users')->on('users')->restrictOnDelete();
                 });
             }
         }

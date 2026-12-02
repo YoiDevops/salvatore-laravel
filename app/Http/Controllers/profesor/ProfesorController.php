@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\profesor;
 
+use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\Profesor\Profesor;
-use App\Models\User;
+use App\Services\Cuentas\CrearProfesor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class ProfesorController extends Controller
 {
+    use PasswordValidationRules;
+
     public function index(Request $request)
     {
         $query = Profesor::with('usuario');
@@ -27,7 +30,7 @@ class ProfesorController extends Controller
             $query->where('estado_profesor', $filter);
         }
 
-        $profesores = $query->get();
+        $profesores = $query->paginate(15)->withQueryString();
 
         return view('profesores.index', compact('profesores'));
     }
@@ -43,7 +46,7 @@ class ProfesorController extends Controller
             // Datos de la cuenta de usuario asociada
             'name' => 'required|string|max:30|unique:users,name',
             'email' => 'required|email|max:100|unique:users,email',
-            'password' => 'required|string|min:8',
+            'password' => $this->passwordRules(),
 
             // Datos del profesor
             'tipo_documento' => 'required|in:CC,CE,PASAPORTE,PPT',
@@ -58,26 +61,7 @@ class ProfesorController extends Controller
             'estado_profesor' => 'nullable|in:Activo,Inactivo,Licencia',
         ]);
 
-        $usuario = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'nom_rol' => 'Profesor',
-        ]);
-
-        Profesor::create([
-            'id_usuario' => $usuario->id_users,
-            'tipo_documento' => $validated['tipo_documento'],
-            'documento_profesor' => $validated['documento_profesor'],
-            'nombres_profesor' => $validated['nombres_profesor'],
-            'apellidos_profesor' => $validated['apellidos_profesor'],
-            'telefono_profesor' => $validated['telefono_profesor'] ?? null,
-            'correo_profesor' => $validated['correo_profesor'] ?? null,
-            'direccion_residencia' => $validated['direccion_residencia'] ?? null,
-            'fecha_ingreso_colegio' => $validated['fecha_ingreso_colegio'] ?? null,
-            'tipo_contra' => $validated['tipo_contra'] ?? null, // <-- Agregado
-            'estado_profesor' => $validated['estado_profesor'] ?? 'Activo',
-        ]);
+        app(CrearProfesor::class)->create($validated);
 
         return redirect()->route('profesores.index')->with('success', 'Profesor creado correctamente.');
     }
@@ -113,7 +97,11 @@ class ProfesorController extends Controller
             'estado_profesor' => 'nullable|in:Activo,Inactivo,Licencia',
         ]);
 
-        $profesor->update($validated);
+        DB::transaction(function () use ($profesor, $validated): void {
+            $profesor->update($validated);
+            $status = ($validated['estado_profesor'] ?? 'Activo') === 'Activo' ? 'Activo' : 'Inactivo';
+            $profesor->usuario()->update(['status' => $status, 'estado' => $status]);
+        });
 
         return redirect()->route('profesores.index')->with('success', 'Profesor actualizado correctamente.');
     }
@@ -121,7 +109,13 @@ class ProfesorController extends Controller
     public function destroy(string $id)
     {
         $profesor = Profesor::findOrFail($id);
-        $profesor->delete();
+        if ($profesor->cargas()->exists()) {
+            return back()->with('error', 'No se puede eliminar el profesor porque tiene cargas académicas. Inactívalo en su lugar.');
+        }
+        DB::transaction(function () use ($profesor): void {
+            $profesor->usuario()->delete();
+            $profesor->delete();
+        });
 
         return redirect()->route('profesores.index')->with('success', 'Profesor eliminado correctamente.');
     }

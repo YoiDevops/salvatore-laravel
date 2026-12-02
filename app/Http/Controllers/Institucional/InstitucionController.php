@@ -23,7 +23,7 @@ class InstitucionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nit' => 'required|string|max:20|unique:institucion,nit',
+            'nit' => ['required', 'string', 'max:20', 'regex:/^[0-9-]+$/', 'unique:institucion,nit'],
             'nombre_institucion' => 'required|string|max:120',
             'direccion_principal' => 'required|string|max:150',
             'telefono_contacto' => 'nullable|string|max:20',

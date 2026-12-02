@@ -17,7 +17,7 @@ class CalificacionTest extends TestCase
             'role' => 'Profesor',
             'nom_rol' => 'Profesor',
         ]);
-        $context = $this->createAcademicContext();
+        $context = $this->createAcademicContext($profesor->id_users);
 
         $this->actingAs($profesor)
             ->get(route('profesor.cursos.show', $context['curso']))
@@ -44,7 +44,7 @@ class CalificacionTest extends TestCase
             'role' => 'Profesor',
             'nom_rol' => 'Profesor',
         ]);
-        $context = $this->createAcademicContext();
+        $context = $this->createAcademicContext($profesor->id_users);
         $route = route('profesor.cursos.estudiantes.calificaciones.store', [
             $context['curso'],
             $context['estudiante'],
@@ -101,7 +101,7 @@ class CalificacionTest extends TestCase
             'role' => 'Profesor',
             'nom_rol' => 'Profesor',
         ]);
-        $context = $this->createAcademicContext();
+        $context = $this->createAcademicContext($profesor->id_users);
 
         $this->actingAs($profesor)
             ->post(route('profesor.cursos.estudiantes.calificaciones.store', [
@@ -116,7 +116,7 @@ class CalificacionTest extends TestCase
         $this->assertDatabaseCount('calificacion', 0);
     }
 
-    private function createAcademicContext(): array
+    private function createAcademicContext(int $usuarioProfesor): array
     {
         DB::table('institucion')->insert([
             'nit' => '900000001-1',
@@ -167,6 +167,7 @@ class CalificacionTest extends TestCase
             'fecha_nacimiento' => '2015-01-01',
             'genero' => 'Femenino',
             'tipo_sangre' => 'O+',
+            'estado_estudiante' => 'Activo',
         ]);
 
         $area = DB::table('area')->insertGetId([
@@ -179,20 +180,34 @@ class CalificacionTest extends TestCase
             'intensidad_horaria' => 5,
         ]);
 
+        $profesor = DB::table('profesor')->insertGetId([
+            'id_usuario' => $usuarioProfesor,
+            'tipo_documento' => 'CC',
+            'documento_profesor' => '10000003',
+            'nombres_profesor' => 'Profesor',
+            'apellidos_profesor' => 'Prueba',
+            'estado_profesor' => 'Activo',
+        ]);
+        DB::table('carga_academica')->insert([
+            'id_curso' => $curso,
+            'id_asignatura' => $asignatura,
+            'id_profesor' => $profesor,
+        ]);
+
         $periodo = DB::table('periodo')->insertGetId([
             'nombre_periodo' => 'Primer periodo',
             'porcentaje_periodo' => 25,
             'anio_lectivo' => 2026,
-            'fecha_inicio' => '2026-01-20',
-            'fecha_cierre' => '2026-04-05',
+            'fecha_inicio' => now()->subDay()->toDateString(),
+            'fecha_cierre' => now()->addDay()->toDateString(),
         ]);
 
         $escalas = [];
         foreach ([
-            'Superior' => [5, 5],
-            'Alto' => [4, 4],
-            'Basico' => [3, 3],
-            'Bajo' => [1, 2],
+            'Superior' => [4.60, 5.00],
+            'Alto' => [4.00, 4.59],
+            'Basico' => [3.00, 3.99],
+            'Bajo' => [1.00, 2.99],
         ] as $desempeno => [$minima, $maxima]) {
             $escalas[$desempeno] = DB::table('escala_valoracion')->insertGetId([
                 'nombre_desempeno' => $desempeno,

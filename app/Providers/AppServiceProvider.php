@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Volt::mount(app_path('Livewire'));
-        Volt::mount(resource_path('views'));
+        Volt::mount(resource_path('views/pages'));
         $this->configureDefaults();
         $this->loadMigrationsFrom($this->migrationPaths());
     }

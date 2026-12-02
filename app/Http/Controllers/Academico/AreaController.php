@@ -14,7 +14,7 @@ class AreaController extends Controller
             $search = $request->input('search');
             $query->where('nombre_area', 'like', "%{$search}%")
                 ->orWhere('descripcion', 'like', "%{$search}%");
-        })->get();
+        })->paginate(15)->withQueryString();
 
         return view('areas.index', compact('areas'));
     }
@@ -67,6 +67,9 @@ class AreaController extends Controller
     public function destroy(string $id)
     {
         $area = Area::findOrFail($id);
+        if ($area->asignaturas()->exists()) {
+            return back()->with('error', 'No se puede eliminar el área porque tiene asignaturas asociadas.');
+        }
         $area->delete();
 
         return redirect()->route('areas.index')->with('success', 'Área eliminada correctamente.');

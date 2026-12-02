@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Institucional\Institucion;
 use App\Models\Institucional\Sede;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SedeController extends Controller
 {
@@ -37,7 +38,7 @@ class SedeController extends Controller
     {
         $validated = $request->validate([
             'nit' => 'required|string|exists:institucion,nit',
-            'nombre_sede' => 'required|string|max:80',
+            'nombre_sede' => ['required', 'string', 'max:80', Rule::unique('sede', 'nombre_sede')->where('nit', $request->input('nit'))],
             'direccion_sede' => 'nullable|string|max:150',
             'telefono_sede' => 'nullable|string|max:20',
         ]);
@@ -68,7 +69,7 @@ class SedeController extends Controller
 
         $validated = $request->validate([
             'nit' => 'required|string|exists:institucion,nit',
-            'nombre_sede' => 'required|string|max:80',
+            'nombre_sede' => ['required', 'string', 'max:80', Rule::unique('sede', 'nombre_sede')->where('nit', $request->input('nit'))->ignore($sede->id_sede, 'id_sede')],
             'direccion_sede' => 'nullable|string|max:150',
             'telefono_sede' => 'nullable|string|max:20',
         ]);
@@ -81,6 +82,9 @@ class SedeController extends Controller
     public function destroy(string $id)
     {
         $sede = Sede::findOrFail($id);
+        if ($sede->cursos()->exists()) {
+            return back()->with('error', 'No se puede eliminar la sede porque tiene cursos asociados.');
+        }
         $sede->delete();
 
         return redirect()->route('sedes.index')->with('success', 'Sede eliminada correctamente.');

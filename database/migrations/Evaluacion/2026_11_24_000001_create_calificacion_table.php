@@ -13,13 +13,13 @@ return new class extends Migration
             $table->unsignedInteger('id_estudiante');
             $table->unsignedInteger('id_indicador');
             $table->unsignedInteger('id_escala');
-            $table->decimal('nota', 3, 2);
+            $table->decimal('nota', 4, 2);
             $table->timestamps();
 
             $table->foreign('id_estudiante')
                 ->references('id_estudiante')
                 ->on('estudiante')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
             $table->foreign('id_indicador')
                 ->references('id_indicador')
                 ->on('indicador_logro')

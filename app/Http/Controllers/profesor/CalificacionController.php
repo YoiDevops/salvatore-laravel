@@ -5,12 +5,16 @@ namespace App\Http\Controllers\profesor;
 use App\Http\Controllers\Controller;
 use App\Models\Academico\Asignatura;
 use App\Models\Academico\Curso;
+use App\Models\Auditoria;
 use App\Models\Estudiante\Estudiante;
 use App\Models\Evaluacion\Calificacion;
 use App\Models\Evaluacion\EscalaValoracion;
 use App\Models\Evaluacion\IndicadorLogro;
+use App\Models\Profesor\Profesor;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -19,7 +23,7 @@ class CalificacionController extends Controller
 {
     public function create(Curso $curso, Estudiante $estudiante): View
     {
-        $this->ensureStudentBelongsToCourse($curso, $estudiante);
+        $profesor = $this->ensureStudentBelongsToCourse($curso, $estudiante);
 
         $asignaturas = Asignatura::query()
             ->with(['indicadoresLogro' => function ($query) {
@@ -27,7 +31,7 @@ class CalificacionController extends Controller
                     ->orderBy('id_periodo')
                     ->orderBy('id_indicador');
             }])
-            ->whereHas('indicadoresLogro')
+            ->whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesor->id_profesor)->where('id_curso', $curso->id_curso))
             ->orderBy('nombre_asignatura')
             ->get();
 
@@ -44,17 +48,17 @@ class CalificacionController extends Controller
             'calificaciones' => $calificaciones,
             'calificacionesPorIndicador' => $calificaciones->keyBy('id_indicador'),
             'indicadorSeleccionado' => (int) request()->query('indicador'),
-            'notaMinima' => EscalaValoracion::query()->min('nota_minima'),
-            'notaMaxima' => EscalaValoracion::query()->max('nota_maxima'),
+            'notaMinima' => config('academico.nota_minima'),
+            'notaMaxima' => config('academico.nota_maxima'),
         ]);
     }
 
     public function store(Request $request, Curso $curso, Estudiante $estudiante): RedirectResponse
     {
-        $this->ensureStudentBelongsToCourse($curso, $estudiante);
+        $profesor = $this->ensureStudentBelongsToCourse($curso, $estudiante);
 
-        $notaMinima = EscalaValoracion::query()->min('nota_minima');
-        $notaMaxima = EscalaValoracion::query()->max('nota_maxima');
+        $notaMinima = config('academico.nota_minima');
+        $notaMaxima = config('academico.nota_maxima');
 
         if ($notaMinima === null || $notaMaxima === null) {
             throw ValidationException::withMessages([
@@ -77,7 +81,7 @@ class CalificacionController extends Controller
         ]);
 
         $indicador = IndicadorLogro::query()
-            ->whereHas('asignatura')
+            ->whereHas('asignatura.cargas', fn ($query) => $query->where('id_profesor', $profesor->id_profesor)->where('id_curso', $curso->id_curso))
             ->whereHas('periodo')
             ->whereKey($validated['id_indicador'])
             ->firstOrFail();
@@ -85,6 +89,7 @@ class CalificacionController extends Controller
         $nota = (float) $validated['nota'];
         $escala = EscalaValoracion::query()
             ->where('nota_minima', '<=', $nota)
+            ->where('nota_maxima', '>=', $nota)
             ->orderByDesc('nota_minima')
             ->orderBy('id_escala')
             ->first();
@@ -95,17 +100,37 @@ class CalificacionController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($estudiante, $indicador, $escala, $nota): void {
-            Calificacion::query()->updateOrCreate(
+        if ($estudiante->estado_estudiante !== 'Activo') {
+            throw ValidationException::withMessages(['id_estudiante' => 'No se puede calificar a un estudiante retirado, suspendido o graduado.']);
+        }
+
+        if (! Auth::user()?->effective_role || strtolower(Auth::user()->effective_role) !== 'administrador') {
+            $periodo = $indicador->periodo;
+            if (! $periodo || ! Carbon::today()->betweenIncluded($periodo->fecha_inicio, $periodo->fecha_cierre)) {
+                throw ValidationException::withMessages(['nota' => 'El período no está abierto para registrar calificaciones.']);
+            }
+        }
+
+        DB::transaction(function () use ($estudiante, $indicador, $escala, $nota, $profesor): void {
+            $calificacion = Calificacion::query()->firstOrNew(
                 [
                     'id_estudiante' => $estudiante->id_estudiante,
                     'id_indicador' => $indicador->id_indicador,
                 ],
-                [
-                    'id_escala' => $escala->id_escala,
-                    'nota' => $nota,
-                ],
             );
+            $anterior = $calificacion->exists ? (float) $calificacion->nota : null;
+            $calificacion->fill(['id_escala' => $escala->id_escala, 'nota' => $nota, 'id_profesor' => $profesor->id_profesor]);
+            $calificacion->save();
+            Auditoria::registrar($anterior === null ? 'crear' : 'actualizar', 'calificacion', $calificacion->id_calificacion, ['nota' => $nota, 'id_indicador' => $indicador->id_indicador]);
+            if ($anterior === null || $anterior !== $nota) {
+                DB::table('calificacion_historial')->insert([
+                    'id_calificacion' => $calificacion->id_calificacion,
+                    'nota_anterior' => $anterior,
+                    'nota_nueva' => $nota,
+                    'id_usuario' => Auth::id(),
+                    'fecha' => now(),
+                ]);
+            }
         });
 
         return to_route('profesor.cursos.estudiantes.calificaciones.create', [
@@ -115,8 +140,13 @@ class CalificacionController extends Controller
         ])->with('success', 'La nota se guardó correctamente.');
     }
 
-    private function ensureStudentBelongsToCourse(Curso $curso, Estudiante $estudiante): void
+    private function ensureStudentBelongsToCourse(Curso $curso, Estudiante $estudiante): Profesor
     {
         abort_unless((int) $estudiante->id_curso === (int) $curso->id_curso, 404);
+        $profesor = request()->user()?->profesor;
+        abort_unless($profesor instanceof Profesor, 403);
+        abort_unless($curso->cargas()->where('id_profesor', $profesor->id_profesor)->exists(), 403);
+
+        return $profesor;
     }
 }

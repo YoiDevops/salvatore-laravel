@@ -190,6 +190,7 @@
                                     ['cursos.index', 'Cursos', 'rectangle-stack'],
                                     ['grados.index', 'Grados', 'bookmark'],
                                     ['asignaturas.index', 'Asignaturas', 'book-open'],
+                                    ['caracterizaciones.index', 'Caracterizaciones', 'identification'],
                                     ['cargas.index', 'Cargas académicas', 'clipboard-document-list'],
                                 ]);
                             }
@@ -256,6 +257,7 @@
                             ['roles.index', 'Roles'],
 
                             ['sedes.index', 'Sedes'],
+                            ['instituciones.index', 'Instituciones'],
 
                         ] as [$routeName, $label])
 

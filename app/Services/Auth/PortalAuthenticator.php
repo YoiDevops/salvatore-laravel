@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Hash;
 
 class PortalAuthenticator
 {
-    private const TEST_USERNAMES = ['andres', 'yoiner', 'yojhan'];
-
     public function authenticate(string $identifier, string $password): ?User
     {
         $identifier = trim($identifier);
@@ -35,7 +33,7 @@ class PortalAuthenticator
             ->whereRaw('LOWER(TRIM('.$column.')) = ?', [mb_strtolower($identifier)])
             ->first();
 
-        if (! $user || (! $this->isAdministrative($user) && ! $this->isTestAccount($user))) {
+        if (! $user || ! $this->isAdministrative($user)) {
             return null;
         }
 
@@ -67,11 +65,6 @@ class PortalAuthenticator
     private function isAdministrative(User $user): bool
     {
         return in_array(strtolower(trim($user->effective_role)), ['administrador', 'administrativo'], true);
-    }
-
-    private function isTestAccount(User $user): bool
-    {
-        return in_array(mb_strtolower(trim($user->name)), self::TEST_USERNAMES, true);
     }
 
     private function isActive(User $user): bool

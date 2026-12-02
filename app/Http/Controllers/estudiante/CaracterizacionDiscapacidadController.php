@@ -15,7 +15,7 @@ class CaracterizacionDiscapacidadController extends Controller
             $query->where('tipo_discapacidad', 'like', "%{$search}%")
                 ->orWhere('diagnostico', 'like', "%{$search}%")
                 ->orWhere('grado_atencion', 'like', "%{$search}%");
-        })->when($request->filled('filter'), fn ($query) => $query->where('grado_discapacidad', $request->input('filter')))->get();
+        })->when($request->filled('filter'), fn ($query) => $query->where('grado_discapacidad', $request->input('filter')))->withCount('estudiantes')->paginate(15)->withQueryString();
 
         return view('caracterizaciones.index', compact('caracterizaciones'));
     }
@@ -74,6 +74,9 @@ class CaracterizacionDiscapacidadController extends Controller
     public function destroy(string $id)
     {
         $caracterizacion = CaracterizacionDiscapacidad::findOrFail($id);
+        if ($caracterizacion->estudiantes()->exists()) {
+            return back()->with('error', 'No se puede eliminar la caracterización porque está siendo utilizada por uno o más estudiantes.');
+        }
         $caracterizacion->delete();
 
         return redirect()->route('caracterizaciones.index')->with('success', 'Caracterización eliminada correctamente.');

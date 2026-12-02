@@ -25,7 +25,7 @@ class AcudienteController extends Controller
             $query->where('parentesco_estudiante', $filter);
         }
 
-        $acudientes = $query->get();
+        $acudientes = $query->paginate(15)->withQueryString();
         $parentescos = Acudiente::query()
             ->whereNotNull('parentesco_estudiante')
             ->where('parentesco_estudiante', '<>', '')
@@ -48,12 +48,12 @@ class AcudienteController extends Controller
             'documento_identidad' => 'required|string|max:20',
             'nombres_acudiente' => 'required|string|max:50',
             'apellidos_acudiente' => 'required|string|max:50',
-            'fecha_nacimiento' => 'nullable|date',
+            'fecha_nacimiento' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->format('Y-m-d'), 'after:'.now()->subYears(150)->format('Y-m-d')],
             'genero' => 'required|in:Masculino,Femenino,Otro',
-            'parentesco_estudiante' => 'required|string|max:30',
-            'direccion_residencia' => 'nullable|string|max:150',
-            'telefono_acudiente' => 'nullable|string|max:20',
-            'correo_acudiente' => 'nullable|email|max:100',
+            'parentesco_estudiante' => 'required|in:Padre,Madre,Tutor Legal,Abuelo/a,Tío/a,Otro',
+            'direccion_residencia' => 'required|string|max:150',
+            'telefono_acudiente' => 'required|string|max:20',
+            'correo_acudiente' => 'required|email|max:100',
             'lugar_trabajo' => 'nullable|string|max:100',
             'ocupacion' => 'nullable|string|max:60',
         ]);
@@ -86,12 +86,12 @@ class AcudienteController extends Controller
             'documento_identidad' => 'required|string|max:20|unique:acudiente,documento_identidad,'.$id.',id_acudiente',
             'nombres_acudiente' => 'required|string|max:50',
             'apellidos_acudiente' => 'required|string|max:50',
-            'fecha_nacimiento' => 'nullable|date',
+            'fecha_nacimiento' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->format('Y-m-d'), 'after:'.now()->subYears(150)->format('Y-m-d')],
             'genero' => 'required|in:Masculino,Femenino,Otro',
-            'parentesco_estudiante' => 'required|string|max:30',
-            'direccion_residencia' => 'nullable|string|max:150',
-            'telefono_acudiente' => 'nullable|string|max:20',
-            'correo_acudiente' => 'nullable|email|max:100',
+            'parentesco_estudiante' => 'required|in:Padre,Madre,Tutor Legal,Abuelo/a,Tío/a,Otro',
+            'direccion_residencia' => 'required|string|max:150',
+            'telefono_acudiente' => 'required|string|max:20',
+            'correo_acudiente' => 'required|email|max:100',
             'lugar_trabajo' => 'nullable|string|max:100',
             'ocupacion' => 'nullable|string|max:60',
         ]);
@@ -104,6 +104,9 @@ class AcudienteController extends Controller
     public function destroy(string $id)
     {
         $acudiente = Acudiente::findOrFail($id);
+        if ($acudiente->estudiantes()->exists()) {
+            return back()->with('error', 'No se puede eliminar el acudiente porque tiene estudiantes asociados.');
+        }
         $acudiente->delete();
 
         return redirect()->route('acudientes.index')->with('success', 'Acudiente eliminado correctamente.');

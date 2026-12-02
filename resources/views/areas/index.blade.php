@@ -45,4 +45,7 @@
         </tbody>
     </table>
 </div>
+@if(method_exists($areas, 'links'))
+    <div class="mt-4">{{ $areas->links() }}</div>
+@endif
 @endsection

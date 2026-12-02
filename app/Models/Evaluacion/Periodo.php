@@ -28,4 +28,19 @@ class Periodo extends Model
     {
         return $this->hasMany(IndicadorLogro::class, 'id_periodo', 'id_periodo');
     }
+
+    protected function casts(): array
+    {
+        return [
+            'anio_lectivo' => 'integer',
+            'porcentaje_periodo' => 'decimal:2',
+            'fecha_inicio' => 'date',
+            'fecha_cierre' => 'date',
+        ];
+    }
+
+    public function getAnioLectivoTextoAttribute(): string
+    {
+        return str_pad((string) $this->anio_lectivo, 4, '0', STR_PAD_LEFT);
+    }
 }

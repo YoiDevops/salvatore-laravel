@@ -48,4 +48,9 @@ class Curso extends Model
     {
         return $this->hasMany(Carga::class, 'id_curso', 'id_curso');
     }
+
+    public function getAnoLectivoTextoAttribute(): string
+    {
+        return str_pad((string) $this->ano_lectivo, 4, '0', STR_PAD_LEFT);
+    }
 }

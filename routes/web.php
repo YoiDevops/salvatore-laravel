@@ -14,6 +14,7 @@ use App\Http\Controllers\estudiante\PanelController as EstudiantePanelController
 use App\Http\Controllers\Evaluacion\EscalaValoracionController;
 use App\Http\Controllers\Evaluacion\IndicadorLogroController;
 use App\Http\Controllers\Evaluacion\PeriodoController;
+use App\Http\Controllers\Institucional\InstitucionController;
 use App\Http\Controllers\Institucional\SedeController;
 use App\Http\Controllers\profesor\CalificacionController as ProfesorCalificacionController;
 use App\Http\Controllers\profesor\PanelController as ProfesorPanelController;
@@ -28,10 +29,11 @@ Volt::route('/login', 'Actions.auth.login')->name('login');
 
 Route::view('/', 'welcome')->name('home');
 Volt::route('/formulario', 'formulario')->name('formulario');
+Route::view('/aviso-de-privacidad', 'privacy.notice')->name('privacy.notice');
 
 require __DIR__.'/settings.php';
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
         return match (strtolower((string) auth()->user()?->effective_role)) {
             'administrador' => redirect()->route('dashboardAdmin'),
@@ -64,6 +66,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('periodos', PeriodoController::class);
         Route::resource('indicadores', IndicadorLogroController::class);
         Route::resource('sedes', SedeController::class);
+        Route::resource('instituciones', InstitucionController::class)->parameters(['instituciones' => 'nit']);
         Route::resource('roles', RolController::class);
         Route::resource('usuarios', UserController::class);
         Route::put('usuarios/{id}/password', [UserController::class, 'updatePassword'])->name('usuarios.updatePassword');

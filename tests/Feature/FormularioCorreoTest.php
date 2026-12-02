@@ -25,7 +25,7 @@ class FormularioCorreoTest extends TestCase
             ['hotmail.com', '', 'contacto@hotmail.com'],
             ['otro', 'colegio.edu.co', 'contacto@colegio.edu.co'],
             ['otro', '@colegio.edu.co', 'contacto@colegio.edu.co'],
-        ] as [$domain, $otherDomain, $email]) {
+        ] as $index => [$domain, $otherDomain, $email]) {
             Livewire::test('formulario')
                 ->set('acudiente_tipo_documento', 'CC')
                 ->set('acudiente_numero_documento', '12345678')
@@ -40,7 +40,7 @@ class FormularioCorreoTest extends TestCase
                 ->set('acudientecontacto_dominio', $domain)
                 ->set('acudientecontacto_otro_dominio', $otherDomain)
                 ->set('estudiante_tipo_documento', 'TI')
-                ->set('estudiante_numero_documento', '87654321')
+                ->set('estudiante_numero_documento', '8765432'.(1 + $index))
                 ->set('estudiante_nombres', 'Luis')
                 ->set('estudiante_apellidos', 'Perez')
                 ->set('estudiante_fecha_nacimiento', '2015-01-01')
@@ -49,6 +49,7 @@ class FormularioCorreoTest extends TestCase
                 ->set('estudiante_lugar_nacimiento', 'Bogota, Cundinamarca')
                 ->set('estudiante_eps', 'Nueva EPS')
                 ->set('estudiante_tiene_discapacidad', 'No')
+                ->set('aceptaTratamientoDatos', true)
                 ->call('guardarAcudiente')
                 ->assertHasNoErrors()
                 ->assertSet('acudientecontacto_correo', $email)

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Academico;
 use App\Http\Controllers\Controller;
 use App\Models\Academico\Grado;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class GradoController extends Controller
 {
@@ -13,7 +14,7 @@ class GradoController extends Controller
         $grados = Grado::when($request->filled('search'), fn ($query) => $query->where('nombre_grado', 'like', '%'.$request->input('search').'%'))
             ->when($request->input('filter') === 'con_cursos', fn ($query) => $query->has('cursos'))
             ->when($request->input('filter') === 'sin_cursos', fn ($query) => $query->doesntHave('cursos'))
-            ->get();
+            ->paginate(15)->withQueryString();
 
         return view('grados.index', compact('grados'));
     }
@@ -26,10 +27,7 @@ class GradoController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nombre_grado' => 'required|string|max:25',
-            'edad_minima' => 'nullable|integer|min:0|max:255',
-            'edad_maxima' => 'nullable|integer|min:0|max:255',
-            'ano_lectivo' => 'nullable|string|max:20', // <-- Agregado
+            'nombre_grado' => 'required|string|max:25|unique:grado,nombre_grado',
         ]);
 
         Grado::create($validated);
@@ -56,7 +54,7 @@ class GradoController extends Controller
         $grado = Grado::findOrFail($id);
 
         $validated = $request->validate([
-            'nombre_grado' => 'required|string|max:25',
+            'nombre_grado' => ['required', 'string', 'max:25', Rule::unique('grado', 'nombre_grado')->ignore($grado->id_grado, 'id_grado')],
         ]);
 
         $grado->update($validated);
@@ -67,6 +65,9 @@ class GradoController extends Controller
     public function destroy(string $id)
     {
         $grado = Grado::findOrFail($id);
+        if ($grado->cursos()->exists()) {
+            return back()->with('error', 'No se puede eliminar el grado porque tiene cursos asociados.');
+        }
         $grado->delete();
 
         return redirect()->route('grados.index')->with('success', 'Grado eliminado correctamente.');
