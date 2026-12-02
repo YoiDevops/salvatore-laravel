@@ -83,11 +83,11 @@ class PanelController extends Controller
         abort_if($cargas->isEmpty(), 404);
 
         $curso = Curso::with(['grado', 'sede', 'estudiantes' => function ($query) {
-            $query->orderBy('apellidos_estudiante');
+            $query->where('estado_estudiante', 'Activo')
+                ->orderBy('apellidos_estudiante');
         }])->findOrFail($id);
-        $asignaturas = $cargas->pluck('asignatura')->filter();
 
-        return view('profesor.cursos.show', compact('curso', 'asignaturas'));
+        return view('profesor.cursos.show', compact('curso', 'cargas'));
     }
 
     public function estudiantes(Request $request)

@@ -15,7 +15,7 @@ use App\Http\Controllers\Evaluacion\EscalaValoracionController;
 use App\Http\Controllers\Evaluacion\IndicadorLogroController;
 use App\Http\Controllers\Evaluacion\PeriodoController;
 use App\Http\Controllers\Institucional\SedeController;
-use App\Http\Controllers\profesor\CalificacionController as ProfesorCalificacionController;
+use App\Http\Controllers\profesor\ActividadController as ProfesorActividadController;
 use App\Http\Controllers\profesor\PanelController as ProfesorPanelController;
 use App\Http\Controllers\profesor\ProfesorController;
 use App\Http\Controllers\SolicitudController;
@@ -53,6 +53,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('estudiante/dashboard', [EstudiantePanelController::class, 'dashboard'])
         ->middleware('role:Estudiante')
         ->name('estudiante.dashboard');
+    Route::get('estudiante/boletin/{estudianteId?}', [EstudiantePanelController::class, 'boletin'])
+        ->whereNumber('estudianteId')
+        ->middleware('role:Estudiante')
+        ->name('estudiante.boletin');
 
     Route::get('estudiante/asignaturas/{asignatura}', [EstudiantePanelController::class, 'asignaturaShow'])
         ->middleware('role:Estudiante')
@@ -97,17 +101,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('solicitudes/archivos/{archivo}', [SolicitudController::class, 'destroyFile'])->name('solicitudes.archivos.destroy');
     });
 
-    // Portal del profesor: consulta sus asignaciones y registra calificaciones
-    // únicamente para estudiantes, cursos y asignaturas de su carga académica.
+    // El profesor gestiona actividades y notas únicamente dentro de sus cargas académicas.
     Route::middleware('role:Profesor')->prefix('profesor')->name('profesor.')->group(function () {
         Route::get('dashboard', [ProfesorPanelController::class, 'dashboard'])->name('dashboard');
 
         Route::get('cursos', [ProfesorPanelController::class, 'cursos'])->name('cursos.index');
         Route::get('cursos/{curso}', [ProfesorPanelController::class, 'cursoShow'])->name('cursos.show');
-        Route::get('cursos/{curso}/estudiantes/{estudiante}/calificaciones/create', [ProfesorCalificacionController::class, 'create'])
-            ->name('cursos.estudiantes.calificaciones.create');
-        Route::post('cursos/{curso}/estudiantes/{estudiante}/calificaciones', [ProfesorCalificacionController::class, 'store'])
-            ->name('cursos.estudiantes.calificaciones.store');
+        Route::get('cursos/{curso}/actividades', [ProfesorActividadController::class, 'index'])
+            ->name('cursos.actividades.index');
+        Route::get('cursos/{curso}/cargas/{carga}/actividades/create', [ProfesorActividadController::class, 'create'])
+            ->name('cursos.cargas.actividades.create');
+        Route::post('cursos/{curso}/cargas/{carga}/actividades', [ProfesorActividadController::class, 'store'])
+            ->name('cursos.cargas.actividades.store');
+        Route::get('cursos/{curso}/cargas/{carga}/actividades/{actividad}/edit', [ProfesorActividadController::class, 'edit'])
+            ->name('cursos.cargas.actividades.edit');
+        Route::put('cursos/{curso}/cargas/{carga}/actividades/{actividad}', [ProfesorActividadController::class, 'update'])
+            ->name('cursos.cargas.actividades.update');
+        Route::delete('cursos/{curso}/cargas/{carga}/actividades/{actividad}', [ProfesorActividadController::class, 'destroy'])
+            ->name('cursos.cargas.actividades.destroy');
+        Route::get('cursos/{curso}/cargas/{carga}/planilla', [ProfesorActividadController::class, 'planilla'])
+            ->name('cursos.cargas.planilla');
+        Route::put('cursos/{curso}/cargas/{carga}/planilla', [ProfesorActividadController::class, 'guardarPlanilla'])
+            ->name('cursos.cargas.planilla.update');
 
         Route::get('estudiantes', [ProfesorPanelController::class, 'estudiantes'])->name('estudiantes.index');
         Route::get('estudiantes/{estudiante}', [ProfesorPanelController::class, 'estudianteShow'])->name('estudiantes.show');

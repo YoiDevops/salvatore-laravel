@@ -271,6 +271,16 @@
                 </section>
             @endif
 
+            <section class="student-panel bg-[#fff2bd] p-6 sm:p-8">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div><p class="text-sm font-black uppercase tracking-[.18em] text-[#987019]">Mi progreso</p><h2 class="mt-2 text-3xl font-black text-[#614900]">Mis notas</h2><p class="mt-3 max-w-2xl font-semibold leading-6 text-[#806c2f]">Consulta tus notas por periodo, revisa tus indicadores y descarga una copia para imprimir.</p></div>
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="student-panel-small flex items-center gap-1 bg-[#fff9df] px-5 py-4 text-4xl text-[#d5a928]" aria-hidden="true"><span class="opacity-40">★</span><span class="opacity-40">★</span><span class="opacity-40">★</span></div>
+                        <flux:button href="{{ route('estudiante.boletin') }}" variant="primary">Consultar mi boletín</flux:button>
+                    </div>
+                </div>
+            </section>
+
             <p class="pb-3 text-center text-sm font-black text-[#69518f]">✦ Aprender es descubrir algo nuevo cada d&iacute;a ✦</p>
         </div>
     </div>

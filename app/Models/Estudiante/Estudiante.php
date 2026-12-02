@@ -4,6 +4,7 @@ namespace App\Models\Estudiante;
 
 use App\Models\Academico\Curso;
 use App\Models\Evaluacion\Calificacion;
+use App\Models\Evaluacion\NotaActividad;
 use App\Models\Usuarios\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -68,5 +69,11 @@ class Estudiante extends Model
     public function calificaciones(): HasMany
     {
         return $this->hasMany(Calificacion::class, 'id_estudiante', 'id_estudiante');
+    }
+
+    /** @return HasMany<NotaActividad, $this> */
+    public function notasActividad(): HasMany
+    {
+        return $this->hasMany(NotaActividad::class, 'id_estudiante', 'id_estudiante');
     }
 }

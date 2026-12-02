@@ -25,6 +25,7 @@
                         $tipo       = $field[2] ?? 'text';
                         $obligatorio= $field[3] ?? false;
                         $opciones   = $field[4] ?? [];
+                        $step       = $field[5] ?? null;
                         $valor      = old($campo, $item ? data_get($item, $campo) : '');
                     @endphp
 
@@ -49,7 +50,8 @@
                             :name="$campo"
                             :type="$tipo"
                             :value="$valor"
-                            :required="$obligatorio" />
+                            :required="$obligatorio"
+                            :step="$step" />
                     @endif
                 @endforeach
 

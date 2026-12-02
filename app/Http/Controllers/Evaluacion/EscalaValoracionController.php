@@ -27,8 +27,8 @@ class EscalaValoracionController extends Controller
     {
         $validated = $request->validate([
             'nombre_desempeno' => 'required|in:Superior,Alto,Basico,Bajo',
-            'nota_minima' => 'required|numeric|min:0|max:9',
-            'nota_maxima' => 'required|numeric|min:0|max:99999',
+            'nota_minima' => 'required|numeric|decimal:0,1|min:1|max:5|lte:nota_maxima',
+            'nota_maxima' => 'required|numeric|decimal:0,1|min:1|max:5|gte:nota_minima',
             'definicion_escala' => 'nullable|string',
         ]);
 
@@ -55,8 +55,8 @@ class EscalaValoracionController extends Controller
 
         $validated = $request->validate([
             'nombre_desempeno' => 'required|in:Superior,Alto,Basico,Bajo',
-            'nota_minima' => 'required|numeric|min:0|max:9',
-            'nota_maxima' => 'required|numeric|min:0|max:99999',
+            'nota_minima' => 'required|numeric|decimal:0,1|min:1|max:5|lte:nota_maxima',
+            'nota_maxima' => 'required|numeric|decimal:0,1|min:1|max:5|gte:nota_minima',
             'definicion_escala' => 'nullable|string',
         ]);
 

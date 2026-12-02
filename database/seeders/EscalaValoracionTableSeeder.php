@@ -9,13 +9,29 @@ class EscalaValoracionTableSeeder extends Seeder
 {
     public function run(): void
     {
-        $definitions = [
-            'Superior' => 'Demuestra un dominio completo y autónomo de los conocimientos básicos.',
-            'Alto' => 'Alcanza los objetivos propuestos con apoyo ocasional del docente.',
-            'Basico' => 'Consigue desarrollar las competencias mínimas de lectoescritura y cálculo.',
-            'Bajo' => 'Presenta dificultades persistentes en los procesos de aprendizaje.',
+        // Estos rangos deben revisarse para que coincidan con el SIEE vigente del colegio.
+        $levels = [
+            'Bajo' => [
+                'min' => 1.0,
+                'max' => 2.9,
+                'definition' => 'Presenta dificultades persistentes en los procesos de aprendizaje.',
+            ],
+            'Basico' => [
+                'min' => 3.0,
+                'max' => 3.9,
+                'definition' => 'Consigue desarrollar las competencias mínimas de lectoescritura y cálculo.',
+            ],
+            'Alto' => [
+                'min' => 4.0,
+                'max' => 4.5,
+                'definition' => 'Alcanza los objetivos propuestos con apoyo ocasional del docente.',
+            ],
+            'Superior' => [
+                'min' => 4.6,
+                'max' => 5.0,
+                'definition' => 'Demuestra un dominio completo y autónomo de los conocimientos básicos.',
+            ],
         ];
-        $rows = [];
         $descriptions = [
             'Demuestra creatividad, liderazgo y autonomía en sus actividades.',
             'Cumple satisfactoriamente con la totalidad de los compromisos académicos.',
@@ -34,15 +50,17 @@ class EscalaValoracionTableSeeder extends Seeder
             'Logra pasar los criterios mínimos de evaluación institucional.',
             'Reprueba los indicadores mínimos del periodo académico.',
         ];
+        $rows = [];
 
         for ($id = 1; $id <= 20; $id++) {
-            $level = ['Superior', 'Alto', 'Basico', 'Bajo'][($id - 1) % 4];
+            $levelName = ['Superior', 'Alto', 'Basico', 'Bajo'][($id - 1) % 4];
+            $level = $levels[$levelName];
             $rows[] = [
                 'id_escala' => $id,
-                'nombre_desempeno' => $level,
-                'nota_minima' => $level === 'Bajo' ? 1 : ['Superior' => 5, 'Alto' => 4, 'Basico' => 3][$level],
-                'nota_maxima' => $level === 'Bajo' ? 2 : ['Superior' => 5, 'Alto' => 4, 'Basico' => 3][$level],
-                'definicion_escala' => $id <= 4 ? $definitions[$level] : $descriptions[$id - 5],
+                'nombre_desempeno' => $levelName,
+                'nota_minima' => $level['min'],
+                'nota_maxima' => $level['max'],
+                'definicion_escala' => $id <= 4 ? $level['definition'] : $descriptions[$id - 5],
             ];
         }
 

@@ -17,12 +17,14 @@ class Calificacion extends Model
         'id_indicador',
         'id_escala',
         'nota',
+        'es_derivada',
     ];
 
     protected function casts(): array
     {
         return [
             'nota' => 'decimal:2',
+            'es_derivada' => 'boolean',
         ];
     }
 

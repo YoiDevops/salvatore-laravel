@@ -81,6 +81,21 @@ class StudentSubjectGradesTest extends TestCase
             'nombre_asignatura' => 'Matemáticas',
             'intensidad_horaria' => 5,
         ]);
+        $profesorUsuario = User::factory()->profesor()->create();
+        $profesor = DB::table('profesor')->insertGetId([
+            'id_usuario' => $profesorUsuario->id_users,
+            'tipo_documento' => 'CC',
+            'documento_profesor' => '900'.$profesorUsuario->id_users,
+            'nombres_profesor' => 'Profesor',
+            'apellidos_profesor' => 'Prueba',
+            'estado_profesor' => 'Activo',
+        ]);
+        DB::table('carga_academica')->insert([
+            'id_curso' => $curso,
+            'id_asignatura' => $asignatura,
+            'id_profesor' => $profesor,
+            'intensidad_horaria' => 5,
+        ]);
 
         $otraAsignatura = DB::table('asignatura')->insertGetId([
             'id_area' => $area,

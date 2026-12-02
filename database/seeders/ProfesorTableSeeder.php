@@ -46,5 +46,7 @@ class ProfesorTableSeeder extends Seeder
             'tipo_contra' => $teacher[10],
             'estado_profesor' => $teacher[11],
         ], $teachers), ['id_profesor'], ['id_usuario', 'tipo_documento', 'documento_profesor', 'nombres_profesor', 'apellidos_profesor', 'telefono_profesor', 'correo_profesor', 'direccion_residencia', 'fecha_ingreso_colegio', 'tipo_contra', 'estado_profesor']);
+
+        $this->call(CuentaPruebaProfesorSeeder::class);
     }
 }
