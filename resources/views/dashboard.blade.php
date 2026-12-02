@@ -13,9 +13,9 @@
             ];
 
             if ($rolActual === 'administrativo') {
+                $accesosPrincipales = [];
                 $accesosFrecuentes = [
-                    ['Crear estudiante', 'administrativo.usuarios.create', ['role' => 'Estudiante']],
-                    ['Registrar profesor', 'administrativo.usuarios.create', ['role' => 'Profesor']],
+                    ['Administrar usuarios', 'administrativo.usuarios.index', []],
                 ];
             } else {
                 $accesosPrincipales[] = ['Cursos', 'Organiza grados y jornadas.', 'cursos.index', 'rectangle-stack'];

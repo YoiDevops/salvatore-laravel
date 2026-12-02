@@ -68,13 +68,6 @@ class SolicitudController extends Controller
             }
 
             $curso = Curso::query()->with('grado')->lockForUpdate()->findOrFail($idCurso);
-            $correo = mb_strtolower(trim($solicitud->acudiente_correo));
-            if (mb_strlen($correo) > 100) {
-                throw ValidationException::withMessages([
-                    'solicitud' => 'No se puede crear la cuenta: el correo supera el máximo permitido para iniciar sesión.',
-                ]);
-            }
-
             $documento = trim((string) $solicitud->estudiante_numero_documento);
             if ($documento === '') {
                 throw ValidationException::withMessages([
@@ -82,9 +75,6 @@ class SolicitudController extends Controller
                 ]);
             }
 
-            $usuarioPorCorreo = User::query()
-                ->whereRaw('LOWER(TRIM(email)) = ?', [$correo])
-                ->first();
             $usuariosPorDocumento = $this->usuariosConDocumento($documento);
 
             if ($usuariosPorDocumento->count() > 1) {
@@ -94,18 +84,13 @@ class SolicitudController extends Controller
             }
 
             $usuarioPorDocumento = $usuariosPorDocumento->first();
-            if ($usuarioPorCorreo && $usuarioPorDocumento
-                && $usuarioPorCorreo->id_users !== $usuarioPorDocumento->id_users) {
-                throw ValidationException::withMessages([
-                    'solicitud' => 'No se puede aprobar la solicitud porque el correo y el documento ya pertenecen a cuentas distintas.',
-                ]);
-            }
-
-            $usuario = $usuarioPorCorreo ?? $usuarioPorDocumento;
+            // El correo pertenece al acudiente y puede repetirse para varios hijos.
+            // La cuenta del estudiante se resuelve únicamente por su documento.
+            $usuario = $usuarioPorDocumento;
 
             if ($usuario && strtolower($usuario->effective_role) !== 'estudiante') {
                 throw ValidationException::withMessages([
-                    'solicitud' => 'No se puede aprobar la solicitud porque el correo ya pertenece a una cuenta con otro rol.',
+                    'solicitud' => 'No se puede aprobar la solicitud porque el documento ya pertenece a una cuenta con otro rol.',
                 ]);
             }
 
@@ -134,7 +119,6 @@ class SolicitudController extends Controller
 
             if ($usuario) {
                 $usuario->forceFill([
-                    'email' => $correo,
                     'role' => $rolCuenta,
                     'status' => 'Activo',
                     'nom_rol' => $rolCuenta,
@@ -144,7 +128,7 @@ class SolicitudController extends Controller
                 $contrasenaTemporal = Str::random(20);
                 $usuario = User::create([
                     'name' => $this->nombreUsuario($solicitud),
-                    'email' => $correo,
+                    'email' => $this->correoInternoEstudiante($documento),
                     'password' => Hash::make($contrasenaTemporal),
                     'role' => $rolCuenta,
                     'status' => 'Activo',
@@ -398,6 +382,11 @@ class SolicitudController extends Controller
         } while (User::query()->where('name', $nombre)->exists());
 
         return $nombre;
+    }
+
+    private function correoInternoEstudiante(string $documento): string
+    {
+        return 'estudiante+'.hash('sha256', $documento).'@salvatore.invalid';
     }
 
     private function usuariosConDocumento(string $documento): EloquentCollection

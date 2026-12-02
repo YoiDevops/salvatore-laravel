@@ -51,4 +51,10 @@ class IndicadorLogro extends Model
     {
         return $this->hasMany(Calificacion::class, 'id_indicador', 'id_indicador');
     }
+
+    /** @return HasMany<Actividad, $this> */
+    public function actividades(): HasMany
+    {
+        return $this->hasMany(Actividad::class, 'id_indicador', 'id_indicador');
+    }
 }

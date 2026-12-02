@@ -2,9 +2,11 @@
 
 namespace App\Models\Academico;
 
+use App\Models\Evaluacion\Actividad;
 use App\Models\Profesor\Profesor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Carga extends Model
 {
@@ -34,5 +36,11 @@ class Carga extends Model
     public function profesor(): BelongsTo
     {
         return $this->belongsTo(Profesor::class, 'id_profesor', 'id_profesor');
+    }
+
+    /** @return HasMany<Actividad, $this> */
+    public function actividades(): HasMany
+    {
+        return $this->hasMany(Actividad::class, 'id_carga', 'id_carga');
     }
 }

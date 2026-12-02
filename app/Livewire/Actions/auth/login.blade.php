@@ -211,6 +211,8 @@ new #[Layout('layouts.auth')] class extends Component {
                 return;
             }
 
+            $emailNotificacion = (string) ($record['email'] ?? '');
+
             $user->forceFill([
                 'password' => Hash::make($this->newPassword),
                 'remember_token' => Str::random(60),
@@ -227,7 +229,7 @@ new #[Layout('layouts.auth')] class extends Component {
 
             $noticeEmailSent = true;
             try {
-                Mail::to($user->email)->send(new PasswordChanged());
+                Mail::to($emailNotificacion)->send(new PasswordChanged());
             } catch (\Throwable $exception) {
                 report($exception);
                 $noticeEmailSent = false;
@@ -257,14 +259,16 @@ new #[Layout('layouts.auth')] class extends Component {
                 return null;
             }
 
-            $user = $linkedUsers->isNotEmpty()
-                ? User::query()->find($linkedUsers->first())
-                : User::query()
-                    ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
-                    ->whereHas('estudiante', fn ($query) => $query->where('documento_identidad', $document))
-                    ->first();
+            if ($linkedUsers->isNotEmpty()) {
+                return User::query()->find($linkedUsers->first());
+            }
 
-            return $user && mb_strtolower($user->email) === $email ? $user : null;
+            $user = User::query()
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
+                ->whereHas('estudiante', fn ($query) => $query->where('documento_identidad', $document))
+                ->first();
+
+            return $user;
         }
 
         $linkedUsers = $approvedRequests->pluck('id_usuario')->filter()->unique()->values();

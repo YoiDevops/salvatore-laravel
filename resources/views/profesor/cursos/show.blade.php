@@ -40,6 +40,39 @@
             </div>
         </div>
 
+        <section class="rounded-2xl border border-[#d8dee8] bg-white p-6 shadow-[0_8px_24px_rgba(16,33,59,0.07)] dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">Actividades por asignatura</h3>
+            <p class="mt-1 text-sm text-zinc-500">Selecciona una asignatura para organizar actividades y registrar las notas de sus estudiantes.</p>
+            @if ($cargas->isNotEmpty())
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($cargas as $carga)
+                        <article class="rounded-xl border border-[#e6d6a8] bg-[#fffaf0] p-4 dark:border-[#665322] dark:bg-[#2e2714]">
+                            <h4 class="font-semibold text-[#765b1a] dark:text-[#f0d98b]">{{ $carga->asignatura?->nombre_asignatura ?? 'Asignatura' }}</h4>
+                            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+                                Intensidad horaria: {{ $carga->intensidad_horaria ?? $carga->asignatura?->intensidad_horaria ?? 'N/D' }}
+                            </p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <flux:button
+                                    class="crud-action-button"
+                                    size="sm"
+                                    href="{{ route('profesor.cursos.actividades.index', ['curso' => $curso->id_curso, 'carga' => $carga->id_carga]) }}"
+                                    wire:navigate
+                                >Gestionar actividades</flux:button>
+                                <flux:button
+                                    class="crud-action-button"
+                                    size="sm"
+                                    href="{{ route('profesor.cursos.cargas.planilla', ['curso' => $curso->id_curso, 'carga' => $carga->id_carga]) }}"
+                                    wire:navigate
+                                >Planilla de notas</flux:button>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @else
+                <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-300">No tienes asignaturas asignadas en este curso.</p>
+            @endif
+        </section>
+
         <div class="rounded-2xl border border-[#d8dee8] bg-white shadow-[0_8px_24px_rgba(16,33,59,0.07)] dark:border-zinc-800 dark:bg-zinc-900">
             <div class="flex items-center justify-between border-b border-zinc-100 p-6 dark:border-zinc-800">
                 <div>
@@ -73,7 +106,6 @@
                                 </td>
                                 <td class="p-4 text-right">
                                     <div class="flex flex-wrap justify-end gap-2">
-                                        <flux:button class="crud-action-button" size="sm" href="{{ route('profesor.cursos.estudiantes.calificaciones.create', ['curso' => $curso->id_curso, 'estudiante' => $estudiante->id_estudiante]) }}" wire:navigate>Poner nota</flux:button>
                                         <flux:button class="crud-action-button" size="sm" href="{{ route('profesor.estudiantes.show', $estudiante->id_estudiante) }}" wire:navigate>Ver</flux:button>
                                     </div>
                                 </td>

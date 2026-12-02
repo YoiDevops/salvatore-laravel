@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\profesor;
 
+use App\Concerns\ResuelveProfesorAutenticado;
 use App\Http\Controllers\Controller;
 use App\Models\Academico\Area;
 use App\Models\Academico\Asignatura;
@@ -11,34 +12,40 @@ use App\Models\Estudiante\Estudiante;
 use App\Models\Evaluacion\EscalaValoracion;
 use App\Models\Evaluacion\IndicadorLogro;
 use App\Models\Evaluacion\Periodo;
-use App\Models\Profesor\Profesor;
 use Illuminate\Http\Request;
 
 class PanelController extends Controller
 {
+    use ResuelveProfesorAutenticado;
+
     /**
-     * Panel principal del profesor: mismo lenguaje visual del panel
-     * administrativo, pero limitado a las secciones que el docente puede
-     * consultar (estudiantes, cursos, grados, asignaturas y evaluación).
+     * Panel docente con información limitada a sus cargas académicas.
      */
     public function dashboard()
     {
-        $profesorId = $this->profesorId();
-        $stats = [
-            'cursos' => Curso::whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->count(),
-            'estudiantes' => Estudiante::whereHas('curso.cargas', fn ($query) => $query->where('id_profesor', $profesorId))->count(),
-            'asignaturas' => Asignatura::whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->count(),
-            'grados' => Grado::whereHas('cursos.cargas', fn ($query) => $query->where('id_profesor', $profesorId))->count(),
-        ];
+        $profesor = $this->profesorAutenticado();
+        $cargas = $profesor->cargas()->get(['id_curso', 'id_asignatura']);
+        $cursoIds = $cargas->pluck('id_curso')->unique()->values();
+        $asignaturaIds = $cargas->pluck('id_asignatura')->unique()->values();
 
-        return view('profesor.dashboard', compact('stats'));
+        $stats = [
+            'cursos' => $cursoIds->count(),
+            'estudiantes' => Estudiante::whereIn('id_curso', $cursoIds)->count(),
+            'asignaturas' => $asignaturaIds->count(),
+            'grados' => Curso::whereIn('id_curso', $cursoIds)->distinct()->count('id_grado'),
+        ];
+        $tieneCargas = $stats['cursos'] > 0;
+
+        return view('profesor.dashboard', compact('stats', 'tieneCargas'));
     }
 
     public function cursos(Request $request)
     {
-        $profesorId = $this->profesorId();
+        $profesor = $this->profesorAutenticado();
+        $cargas = $profesor->cargas()->get(['id_curso', 'id_asignatura']);
+        $cursoIds = $cargas->pluck('id_curso')->unique()->values();
         $query = Curso::with(['grado', 'sede', 'estudiantes'])
-            ->whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))
+            ->whereIn('id_curso', $cursoIds)
             ->orderBy('nombre_curso');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -57,28 +64,41 @@ class PanelController extends Controller
             $query->where('ano_lectivo', $request->input('ano_lectivo'));
         }
 
-        $cursos = $query->paginate(15)->withQueryString();
-        $jornadas = Curso::whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->whereNotNull('jornada')->distinct()->orderBy('jornada')->pluck('jornada', 'jornada');
-        $anios = Curso::whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->whereNotNull('ano_lectivo')->distinct()->orderByDesc('ano_lectivo')->pluck('ano_lectivo', 'ano_lectivo');
+        $cursos = $query->get();
+        $jornadas = $cursos->pluck('jornada')->filter()->unique()->sort()
+            ->mapWithKeys(fn ($jornada) => [$jornada => $jornada]);
+        $anios = $cursos->pluck('ano_lectivo')->filter()->unique()->sortDesc()
+            ->mapWithKeys(fn ($anio) => [$anio => $anio]);
 
         return view('profesor.cursos.index', compact('cursos', 'jornadas', 'anios'));
     }
 
     public function cursoShow(string $id)
     {
-        $profesorId = $this->profesorId();
-        $curso = Curso::with(['grado', 'sede', 'estudiantes' => function ($query) {
-            $query->orderBy('apellidos_estudiante');
-        }])->whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->findOrFail($id);
+        $profesor = $this->profesorAutenticado();
+        $cargas = $profesor->cargas()
+            ->with('asignatura')
+            ->where('id_curso', $id)
+            ->get();
+        abort_if($cargas->isEmpty(), 404);
 
-        return view('profesor.cursos.show', compact('curso'));
+        $curso = Curso::with(['grado', 'sede', 'estudiantes' => function ($query) {
+            $query->where('estado_estudiante', 'Activo')
+                ->orderBy('apellidos_estudiante');
+        }])->findOrFail($id);
+
+        return view('profesor.cursos.show', compact('curso', 'cargas'));
     }
 
     public function estudiantes(Request $request)
     {
-        $profesorId = $this->profesorId();
+        $profesor = $this->profesorAutenticado();
+        $cargas = $profesor->cargas()->get(['id_curso', 'id_asignatura']);
+        $cursoIds = $cargas->pluck('id_curso')->unique()->values();
+        $cursos = Curso::whereIn('id_curso', $cursoIds)->orderBy('nombre_curso')->get(['id_curso', 'id_grado', 'nombre_curso']);
+        $gradoIds = $cursos->pluck('id_grado')->unique()->values();
         $query = Estudiante::with(['curso.grado'])
-            ->whereHas('curso.cargas', fn ($query) => $query->where('id_profesor', $profesorId))
+            ->whereIn('id_curso', $cursoIds)
             ->orderBy('apellidos_estudiante');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -103,20 +123,24 @@ class PanelController extends Controller
         }
 
         if ($request->filled('grado')) {
-            $query->whereHas('curso', fn ($query) => $query->where('id_grado', $request->input('grado')));
+            $query->whereHas('curso', fn ($query) => $query
+                ->whereIn('id_curso', $cursoIds)
+                ->whereIn('id_grado', $gradoIds)
+                ->where('id_grado', $request->input('grado')));
         }
 
-        $estudiantes = $query->paginate(15)->withQueryString();
-        $cursos = Curso::whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))->orderBy('nombre_curso')->get(['id_curso', 'nombre_curso']);
-        $grados = Grado::whereHas('cursos.cargas', fn ($query) => $query->where('id_profesor', $profesorId))->orderBy('nombre_grado')->get(['id_grado', 'nombre_grado']);
+        $estudiantes = $query->get();
+        $grados = Grado::whereIn('id_grado', $gradoIds)->orderBy('nombre_grado')->get(['id_grado', 'nombre_grado']);
 
         return view('profesor.estudiantes.index', compact('estudiantes', 'cursos', 'grados'));
     }
 
     public function estudianteShow(string $id)
     {
+        $profesor = $this->profesorAutenticado();
+        $cursoIds = $profesor->cargas()->pluck('id_curso')->unique();
         $estudiante = Estudiante::with(['curso.grado', 'curso.sede', 'acudiente'])
-            ->whereHas('curso.cargas', fn ($query) => $query->where('id_profesor', $this->profesorId()))
+            ->whereIn('id_curso', $cursoIds)
             ->findOrFail($id);
 
         return view('profesor.estudiantes.show', compact('estudiante'));
@@ -124,9 +148,10 @@ class PanelController extends Controller
 
     public function asignaturas(Request $request)
     {
-        $profesorId = $this->profesorId();
+        $profesor = $this->profesorAutenticado();
+        $asignaturaIds = $profesor->cargas()->pluck('id_asignatura')->unique();
         $query = Asignatura::with('area', 'indicadoresLogro')
-            ->whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))
+            ->whereIn('id_asignatura', $asignaturaIds)
             ->orderBy('nombre_asignatura');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -141,16 +166,20 @@ class PanelController extends Controller
             $query->where('id_area', $request->input('area'));
         }
 
-        $asignaturas = $query->paginate(15)->withQueryString();
-        $areas = Area::whereHas('asignaturas.cargas', fn ($query) => $query->where('id_profesor', $profesorId))->orderBy('nombre_area')->get(['id_area', 'nombre_area']);
+        $asignaturas = $query->get();
+        $areas = Area::whereHas('asignaturas', fn ($query) => $query->whereIn('id_asignatura', $asignaturaIds))
+            ->orderBy('nombre_area')
+            ->get(['id_area', 'nombre_area']);
 
         return view('profesor.asignaturas.index', compact('asignaturas', 'areas'));
     }
 
     public function asignaturaShow(string $id)
     {
+        $profesor = $this->profesorAutenticado();
+        $asignaturaIds = $profesor->cargas()->pluck('id_asignatura')->unique();
         $asignatura = Asignatura::with(['area', 'indicadoresLogro.periodo', 'indicadoresLogro.escalaValoracion'])
-            ->whereHas('cargas', fn ($query) => $query->where('id_profesor', $this->profesorId()))
+            ->whereIn('id_asignatura', $asignaturaIds)
             ->findOrFail($id);
 
         return view('profesor.asignaturas.show', compact('asignatura'));
@@ -158,9 +187,10 @@ class PanelController extends Controller
 
     public function grados(Request $request)
     {
-        $profesorId = $this->profesorId();
-        $query = Grado::withCount(['cursos' => fn ($query) => $query->whereHas('cargas', fn ($query) => $query->where('id_profesor', $profesorId))])
-            ->whereHas('cursos.cargas', fn ($query) => $query->where('id_profesor', $profesorId))
+        $profesor = $this->profesorAutenticado();
+        $cursoIds = $profesor->cargas()->pluck('id_curso')->unique();
+        $query = Grado::withCount(['cursos' => fn ($query) => $query->whereIn('id_curso', $cursoIds)])
+            ->whereHas('cursos', fn ($query) => $query->whereIn('id_curso', $cursoIds))
             ->orderBy('nombre_grado');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -168,25 +198,32 @@ class PanelController extends Controller
         }
 
         if ($request->input('filter') === 'con_cursos') {
-            $query->has('cursos');
+            $query->has('cursos', '>=', 1);
         } elseif ($request->input('filter') === 'sin_cursos') {
-            $query->doesntHave('cursos');
+            $query->whereDoesntHave('cursos', fn ($query) => $query->whereIn('id_curso', $cursoIds));
         }
 
-        $grados = $query->paginate(15)->withQueryString();
+        $grados = $query->get();
 
         return view('profesor.grados.index', compact('grados'));
     }
 
     public function gradoShow(string $id)
     {
-        $grado = Grado::with('cursos')->whereHas('cursos.cargas', fn ($query) => $query->where('id_profesor', $this->profesorId()))->findOrFail($id);
+        $profesor = $this->profesorAutenticado();
+        $cursoIds = $profesor->cargas()->pluck('id_curso')->unique();
+        $grado = Grado::with(['cursos' => fn ($query) => $query
+            ->whereIn('id_curso', $cursoIds)
+            ->withCount('estudiantes')])
+            ->whereHas('cursos', fn ($query) => $query->whereIn('id_curso', $cursoIds))
+            ->findOrFail($id);
 
         return view('profesor.grados.show', compact('grado'));
     }
 
     public function escalas(Request $request)
     {
+        $this->profesorAutenticado();
         $query = EscalaValoracion::orderByDesc('nota_maxima');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -200,13 +237,14 @@ class PanelController extends Controller
             $query->where('nombre_desempeno', $request->input('filter'));
         }
 
-        $escalas = $query->paginate(15)->withQueryString();
+        $escalas = $query->get();
 
         return view('profesor.escalas.index', compact('escalas'));
     }
 
     public function escalaShow(string $id)
     {
+        $this->profesorAutenticado();
         $escala = EscalaValoracion::with('indicadoresLogro.asignatura')->findOrFail($id);
 
         return view('profesor.escalas.show', compact('escala'));
@@ -214,8 +252,10 @@ class PanelController extends Controller
 
     public function indicadores(Request $request)
     {
+        $profesor = $this->profesorAutenticado();
+        $asignaturaIds = $profesor->cargas()->pluck('id_asignatura')->unique();
         $query = IndicadorLogro::with(['asignatura', 'periodo', 'escalaValoracion'])
-            ->whereHas('asignatura.cargas', fn ($query) => $query->where('id_profesor', $this->profesorId()))
+            ->whereIn('id_asignatura', $asignaturaIds)
             ->orderByDesc('id_indicador');
 
         if ($search = $request->string('search')->trim()->toString()) {
@@ -235,7 +275,7 @@ class PanelController extends Controller
             $query->where('id_escala', $request->input('escala'));
         }
 
-        $indicadores = $query->paginate(15)->withQueryString();
+        $indicadores = $query->get();
         $periodos = Periodo::orderBy('anio_lectivo')->orderBy('nombre_periodo')->get(['id_periodo', 'nombre_periodo']);
         $escalas = EscalaValoracion::orderBy('nombre_desempeno')->get(['id_escala', 'nombre_desempeno']);
 
@@ -244,18 +284,12 @@ class PanelController extends Controller
 
     public function indicadorShow(string $id)
     {
+        $profesor = $this->profesorAutenticado();
+        $asignaturaIds = $profesor->cargas()->pluck('id_asignatura')->unique();
         $indicador = IndicadorLogro::with(['asignatura', 'periodo', 'escalaValoracion'])
-            ->whereHas('asignatura.cargas', fn ($query) => $query->where('id_profesor', $this->profesorId()))
+            ->whereIn('id_asignatura', $asignaturaIds)
             ->findOrFail($id);
 
         return view('profesor.indicadores.show', compact('indicador'));
-    }
-
-    private function profesorId(): int
-    {
-        $profesor = request()->user()?->profesor;
-        abort_unless($profesor instanceof Profesor, 403, 'Tu cuenta no tiene un perfil de profesor activo.');
-
-        return (int) $profesor->id_profesor;
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Estudiante\Acudiente;
 use App\Models\Estudiante\Estudiante;
 use App\Models\Institucional\Institucion;
 use App\Models\Institucional\Sede;
+use App\Models\Profesor\Profesor;
 use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,7 +85,9 @@ class SolicitudApprovalTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
 
-        $usuario = User::query()->where('email', 'acudiente@example.test')->firstOrFail();
+        $usuario = $solicitud->fresh()->usuario;
+        $this->assertNotNull($usuario);
+        $this->assertNotSame('acudiente@example.test', $usuario->email);
         $this->assertSame('Estudiante', $usuario->effective_role);
         $this->assertSame('Activo', $usuario->status);
         $this->assertSame($usuario->id_users, $solicitud->fresh()->id_usuario);
@@ -154,7 +157,7 @@ class SolicitudApprovalTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('warning');
         $this->assertSame(Solicitud::ESTADO_APROBADO, $solicitud->fresh()->estado);
-        $this->assertDatabaseHas('users', ['email' => 'acudiente@example.test', 'estado' => 'Activo']);
+        $this->assertDatabaseHas('users', ['id_users' => $solicitud->fresh()->id_usuario, 'estado' => 'Activo']);
     }
 
     public function test_student_account_is_committed_with_its_role_before_the_approval_email_is_sent(): void
@@ -218,6 +221,7 @@ class SolicitudApprovalTest extends TestCase
             'status' => 'Inactivo',
             'estado' => 'Inactivo',
         ]);
+        $this->crearPerfilEstudiante($usuario);
         $passwordOriginal = $usuario->password;
         $solicitud = $this->crearSolicitud();
 
@@ -239,9 +243,16 @@ class SolicitudApprovalTest extends TestCase
     {
         Mail::fake();
         $administrator = User::factory()->admin()->create();
-        User::factory()->profesor()->create([
-            'email' => 'acudiente@example.test',
+        $profesor = User::factory()->profesor()->create([
             'role' => 'Profesor',
+        ]);
+        Profesor::create([
+            'id_usuario' => $profesor->id_users,
+            'tipo_documento' => 'CC',
+            'documento_profesor' => '123456789',
+            'nombres_profesor' => 'Profesor',
+            'apellidos_profesor' => 'Prueba',
+            'estado_profesor' => 'Activo',
         ]);
         $solicitud = $this->crearSolicitud();
 
@@ -291,11 +302,60 @@ class SolicitudApprovalTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    private function crearSolicitud(): Solicitud
+    public function test_same_guardian_email_can_register_two_different_students(): void
+    {
+        Mail::fake();
+        $administrator = User::factory()->admin()->create();
+        $primeraSolicitud = $this->crearSolicitud('123456789');
+        $segundaSolicitud = $this->crearSolicitud('123456780');
+
+        foreach ([$primeraSolicitud, $segundaSolicitud] as $solicitud) {
+            $this->actingAs($administrator)->patch(
+                route('administrativo.solicitudes.estado', $solicitud),
+                ['estado' => Solicitud::ESTADO_APROBADO, 'id_curso' => $this->cursoId],
+            )->assertRedirect()->assertSessionHas('success');
+        }
+
+        $usuarios = User::query()
+            ->whereIn('id_users', [$primeraSolicitud->fresh()->id_usuario, $segundaSolicitud->fresh()->id_usuario])
+            ->get();
+
+        $this->assertCount(2, $usuarios);
+        $this->assertCount(2, $usuarios->pluck('email')->unique());
+        Mail::assertSent(SolicitudAprobada::class, 2);
+    }
+
+    private function crearPerfilEstudiante(User $usuario): void
+    {
+        $acudiente = Acudiente::create([
+            'tipo_documento' => 'CC',
+            'documento_identidad' => '987654321',
+            'nombres_acudiente' => 'Acudiente',
+            'apellidos_acudiente' => 'Prueba',
+            'genero' => 'Femenino',
+            'parentesco_estudiante' => 'Madre',
+        ]);
+
+        Estudiante::create([
+            'id_usuario' => $usuario->id_users,
+            'id_curso' => $this->cursoId,
+            'id_acudiente' => $acudiente->id_acudiente,
+            'tipo_documento' => 'TI',
+            'documento_identidad' => '123456789',
+            'nombres_estudiante' => 'Estudiante',
+            'apellidos_estudiante' => 'Prueba',
+            'fecha_nacimiento' => '2010-01-01',
+            'genero' => 'Masculino',
+            'tipo_sangre' => 'O+',
+            'estado_estudiante' => 'Suspendido',
+        ]);
+    }
+
+    private function crearSolicitud(string $documento = '123456789'): Solicitud
     {
         return Solicitud::create([
             'estudiante_tipo_documento' => 'TI',
-            'estudiante_numero_documento' => '123456789',
+            'estudiante_numero_documento' => $documento,
             'estudiante_nombres' => 'Estudiante',
             'estudiante_apellidos' => 'Prueba',
             'estudiante_fecha_nacimiento' => '2010-01-01',

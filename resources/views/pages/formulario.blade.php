@@ -92,6 +92,21 @@ new #[Layout('layouts.auth.card')] class extends Component {
         }
     }
 
+    public function updatedAcudienteDiaNacimiento(): void
+    {
+        $this->actualizarFechaAcudiente();
+    }
+
+    public function updatedAcudienteMesNacimiento(): void
+    {
+        $this->actualizarFechaAcudiente();
+    }
+
+    public function updatedAcudienteAnioNacimiento(): void
+    {
+        $this->actualizarFechaAcudiente();
+    }
+
     public function actualizarFechaEstudiante(): void
     {
         if ($this->estudiante_dia_nacimiento && $this->estudiante_mes_nacimiento && $this->estudiante_anio_nacimiento) {
@@ -105,6 +120,21 @@ new #[Layout('layouts.auth.card')] class extends Component {
         }
     }
 
+    public function updatedEstudianteDiaNacimiento(): void
+    {
+        $this->actualizarFechaEstudiante();
+    }
+
+    public function updatedEstudianteMesNacimiento(): void
+    {
+        $this->actualizarFechaEstudiante();
+    }
+
+    public function updatedEstudianteAnioNacimiento(): void
+    {
+        $this->actualizarFechaEstudiante();
+    }
+
     public function updated(string $property): void
     {
         if ($property === 'acudiente_telefono') {
@@ -115,8 +145,11 @@ new #[Layout('layouts.auth.card')] class extends Component {
             'acudientecontacto_usuario',
             'acudientecontacto_dominio',
             'acudientecontacto_otro_dominio',
+            'acudientecontacto_correo',
         ], true)) {
-            $this->actualizarCorreoAcudiente();
+            if ($property !== 'acudientecontacto_correo') {
+                $this->actualizarCorreoAcudiente();
+            }
             $this->resetValidation('acudientecontacto_correo');
         }
 
@@ -181,12 +214,23 @@ new #[Layout('layouts.auth.card')] class extends Component {
 
     private function actualizarCorreoAcudiente(): void
     {
+        $usuario = trim($this->acudientecontacto_usuario);
+        if (str_contains($usuario, '@')) {
+            $this->acudientecontacto_correo = $usuario;
+
+            return;
+        }
+
+        if (str_contains($this->acudientecontacto_correo, '@')) {
+            $this->acudientecontacto_correo = trim($this->acudientecontacto_correo);
+
+            return;
+        }
+
         $dominio = $this->acudientecontacto_dominio === 'otro'
             ? trim($this->acudientecontacto_otro_dominio)
             : $this->acudientecontacto_dominio;
         $dominio = ltrim($dominio, '@');
-        $usuario = trim($this->acudientecontacto_usuario);
-
         $this->acudientecontacto_correo = $usuario !== '' && $dominio !== ''
             ? "{$usuario}@{$dominio}"
             : '';
@@ -444,6 +488,18 @@ new #[Layout('layouts.auth.card')] class extends Component {
         <x-action-help>
             Primero registra los datos del estudiante; después continúa con la información de su padre, madre o acudiente.
         </x-action-help>
+        @if ($errors->any())
+            <div role="alert" aria-live="polite" class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+                <p class="font-bold">Faltan datos o hay información que debes corregir.</p>
+                <p class="mt-1 text-sm">Revisa los campos marcados en rojo antes de continuar:</p>
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="grid grid-cols-2 gap-4">
             <!-- Indicador Paso 1 -->
             <button type="button" wire:click="cambiarPaso(1)" aria-label="Ir al paso 1: datos del estudiante" aria-pressed="{{ $pasoActual === 1 ? 'true' : 'false' }}" class="w-full min-w-0 text-left flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer {{ $pasoActual === 1 ? 'bg-amber-500/10 border-[#D4A017] text-[#D4A017]' : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-400' }}">
@@ -518,19 +574,19 @@ new #[Layout('layouts.auth.card')] class extends Component {
                         <div>
                             <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">Fecha de Nacimiento Acudiente *</label>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                <select wire:model.live="acudiente_dia_nacimiento" wire:change="actualizarFechaAcudiente" aria-label="Día de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="acudiente_dia_nacimiento" aria-label="Día de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Día</option>
                                     @for ($dia = 1; $dia <= 31; $dia++)
                                         <option value="{{ str_pad($dia, 2, '0', STR_PAD_LEFT) }}">{{ $dia }}</option>
                                     @endfor
                                 </select>
-                                <select wire:model.live="acudiente_mes_nacimiento" wire:change="actualizarFechaAcudiente" aria-label="Mes de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="acudiente_mes_nacimiento" aria-label="Mes de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Mes</option>
                                     @foreach ([1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto', 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'] as $mes => $nombreMes)
                                         <option value="{{ str_pad($mes, 2, '0', STR_PAD_LEFT) }}">{{ $nombreMes }}</option>
                                     @endforeach
                                 </select>
-                                <select wire:model.live="acudiente_anio_nacimiento" wire:change="actualizarFechaAcudiente" aria-label="Año de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="acudiente_anio_nacimiento" aria-label="Año de nacimiento del acudiente" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Año</option>
                                     @for ($anio = now()->subYears(18)->year; $anio >= now()->subYears(150)->year; $anio--)
                                         <option value="{{ $anio }}">{{ $anio }}</option>
@@ -676,19 +732,19 @@ new #[Layout('layouts.auth.card')] class extends Component {
                         <div>
                             <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">Fecha de Nacimiento Estudiante*</label>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                <select wire:model.live="estudiante_dia_nacimiento" wire:change="actualizarFechaEstudiante" aria-label="Día de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="estudiante_dia_nacimiento" aria-label="Día de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Día</option>
                                     @for ($dia = 1; $dia <= 31; $dia++)
                                         <option value="{{ str_pad($dia, 2, '0', STR_PAD_LEFT) }}">{{ $dia }}</option>
                                     @endfor
                                 </select>
-                                <select wire:model.live="estudiante_mes_nacimiento" wire:change="actualizarFechaEstudiante" aria-label="Mes de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="estudiante_mes_nacimiento" aria-label="Mes de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Mes</option>
                                     @foreach ([1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto', 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'] as $mes => $nombreMes)
                                         <option value="{{ str_pad($mes, 2, '0', STR_PAD_LEFT) }}">{{ $nombreMes }}</option>
                                     @endforeach
                                 </select>
-                                <select wire:model.live="estudiante_anio_nacimiento" wire:change="actualizarFechaEstudiante" aria-label="Año de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
+                                <select wire:model.live="estudiante_anio_nacimiento" aria-label="Año de nacimiento del estudiante" class="w-full px-3 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100">
                                     <option value="">Año</option>
                                     @for ($anio = 2021; $anio >= now()->subYears(150)->year; $anio--)
                                         <option value="{{ $anio }}">{{ $anio }}</option>
@@ -761,7 +817,7 @@ new #[Layout('layouts.auth.card')] class extends Component {
                         <div class="md:col-span-2">
                             <label class="block text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-2">Correo Electrónico de Contacto *</label>
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                                <input type="text" inputmode="email" autocomplete="off" wire:model.live="acudientecontacto_usuario" placeholder="acudiente" aria-label="Usuario del correo" class="w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100 placeholder-stone-400">
+                                <input type="text" inputmode="email" autocomplete="email" wire:model.live="acudientecontacto_usuario" placeholder="acudiente" aria-label="Usuario del correo" class="w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100 placeholder-stone-400">
                                 <select wire:model.live="acudientecontacto_dominio" aria-label="Dominio del correo" class="w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100 sm:min-w-44">
                                     <option value="">Seleccione dominio...</option>
                                     <option value="gmail.com">@gmail.com</option>
@@ -773,6 +829,7 @@ new #[Layout('layouts.auth.card')] class extends Component {
                                 <input type="text" wire:model.blur="acudientecontacto_otro_dominio" placeholder="dominio.com" aria-label="Otro dominio de correo" class="mt-3 w-full px-4 py-3 text-sm bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:border-[#D4A017] text-stone-800 dark:text-stone-100 placeholder-stone-400">
                                 <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Escribe el dominio sin @; por ejemplo, sena.edu.co.</p>
                             @endif
+                            <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Puedes escribir solo el usuario o el correo completo, por ejemplo: fforero422@gmail.com.</p>
                             @error('acudientecontacto_correo') <span class="text-xs text-red-500 mt-1 block">{{ $message }}</span> @enderror
                         </div>
 

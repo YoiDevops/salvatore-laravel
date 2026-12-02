@@ -19,12 +19,14 @@ class Calificacion extends Model
         'id_escala',
         'id_profesor',
         'nota',
+        'es_derivada',
     ];
 
     protected function casts(): array
     {
         return [
             'nota' => 'decimal:2',
+            'es_derivada' => 'boolean',
         ];
     }
 

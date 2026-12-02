@@ -230,7 +230,7 @@ class AdministrativeUserManagementTest extends TestCase
         $this->assertDatabaseCount('solicitudes', 0);
     }
 
-    public function test_administrativo_can_open_the_academic_management_routes(): void
+    public function test_administrativo_cannot_open_the_academic_management_routes(): void
     {
         $administrativo = User::factory()->create([
             'role' => 'Administrativo',
@@ -239,9 +239,13 @@ class AdministrativeUserManagementTest extends TestCase
             'estado' => 'Activo',
         ]);
 
-        $response = $this->actingAs($administrativo)->get(route('estudiantes.create'));
-
-        $response->assertOk();
+        foreach ([
+            route('estudiantes.create'),
+            route('profesores.create'),
+            route('acudientes.create'),
+        ] as $url) {
+            $this->actingAs($administrativo)->get($url)->assertForbidden();
+        }
     }
 
     public function test_non_administrativo_users_cannot_manage_these_accounts(): void

@@ -56,4 +56,25 @@ class FormularioCorreoTest extends TestCase
                 ->assertSet('registroCompletado', true);
         }
     }
+
+    public function test_full_email_can_be_typed_in_the_previous_email_interface(): void
+    {
+        Livewire::test('formulario')
+            ->set('acudientecontacto_usuario', 'fforero422@gmail.com')
+            ->set('acudientecontacto_dominio', 'gmail.com')
+            ->assertSet('acudientecontacto_correo', 'fforero422@gmail.com');
+    }
+
+    public function test_birth_date_selects_update_the_bound_date(): void
+    {
+        Livewire::test('formulario')
+            ->set('estudiante_dia_nacimiento', '05')
+            ->set('estudiante_mes_nacimiento', '03')
+            ->set('estudiante_anio_nacimiento', '2015')
+            ->assertSet('estudiante_fecha_nacimiento', '2015-03-05')
+            ->set('acudiente_dia_nacimiento', '10')
+            ->set('acudiente_mes_nacimiento', '07')
+            ->set('acudiente_anio_nacimiento', '1980')
+            ->assertSet('acudiente_fecha_nacimiento', '1980-07-10');
+    }
 }
